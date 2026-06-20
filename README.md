@@ -25,18 +25,18 @@ Red Hat-семейство
 
 ## Возможности
 
-✅ Автоматическое определение версии дистрибутива (Ubuntu | Noble | 24.04)
-✅ Автоматическое определение типа системы (виртуальная машина/контейнер/bare metal)
-✅ Автоматическая установка qemu-guest-agent на виртуальные машины
-✅ Управление репозиториями с опцией удаления всех текущих
-✅ Поддержка RHEL-репозиториев (YUM/DNF) через файлы .repo
-✅ Поддержка формата deb822 (.sources) наряду с legacy форматом (.list) для Debian
-✅ Установка репозиториев через DEB-пакет по прямой ссылке
-✅ Конвертация существующих репозиториев в deb822
-✅ Установка пакетов группами (base/system/desktop/multimedia/network) за один вызов пакетного менеджера
-✅ Опция обновления всех пакетов (apt_upgrade) с выбором стратегии
-✅ Теги для выборочного выполнения задач (awesome_repo, awesome_pkg_install)
-✅ Режим отладки для диагностики проблем
+- Автоматическое определение версии дистрибутива (Ubuntu | Noble | 24.04)
+- Автоматическое определение типа системы (виртуальная машина/контейнер/bare metal)
+- Автоматическая установка qemu-guest-agent на виртуальные машины
+- Управление репозиториями с опцией удаления всех текущих
+- Поддержка RHEL-репозиториев (YUM/DNF) через файлы .repo
+- Поддержка формата deb822 (.sources) наряду с legacy форматом (.list) для Debian
+- Установка репозиториев через DEB-пакет по прямой ссылке
+- Конвертация существующих репозиториев в deb822
+- Установка пакетов группами (base/system/desktop/multimedia/network) за один вызов пакетного менеджера
+- Опция обновления всех пакетов (apt_upgrade) с выбором стратегии
+- Теги для выборочного выполнения задач (awesome_repo, awesome_pkg_install)
+- Режим отладки для диагностики проблем
 
 
 ## Переменные
@@ -174,16 +174,85 @@ Red Hat-семейство
 ## Примеры плейбуков
 
 ### Базовое использование
-yaml --- - name: Setup workstation with awesome software hosts: all become: yes gather_facts: yes roles: - nightsnake.ansible-awesome-software !#
+```yaml
+ ---
+ - name: Setup workstation with awesome software
+   hosts: all
+   become: yes
+   gather_facts: yes
+   roles:
+   - ansible-awesome-software
+```
 
 ### Расширенная настройка с кастомными пакетами и репозиториями
-yaml --- - name: Advanced workstation setup hosts: workstations become: yes gather_facts: yes vars: awesome_remove_all_repos: false awesome_convert_to_deb822: true apt_upgrade: full apt_autoremove: true custom_awesome_package_list_base: - tmux - zsh - fzf custom_awesome_package_list_desktop: - chromium-browser custom_awesome_repo_list: - repo: "ppa:fish-shell/release-3" file: "fish" - name: "zabbix" type: "deb" uris: "https://repo.zabbix.com/zabbix/7.0/debian/" suites: "{{ ansible_distribution_release }}" components: ["main"] roles: - nightsnake.ansible-awesome-software !#
+```yaml
+ ---
+ - name: Advanced workstation setup
+   hosts: workstations
+   become: yes
+   gather_facts: yes
+   vars:
+     awesome_remove_all_repos: false
+     awesome_convert_to_deb822: true
+     apt_upgrade: full
+     apt_autoremove: true
+     custom_awesome_package_list_base:
+     - tmux
+     - zsh
+     - fzf
+     custom_awesome_package_list_desktop:
+     - chromium-browser
+     custom_awesome_repo_list:
+     - repo: "ppa:fish-shell/release-3"
+       file: "fish"
+     - name: "zabbix"
+       type: "deb"
+       uris: "https://repo.zabbix.com/zabbix/7.0/debian/"
+       suites: "{{ ansible_distribution_release }}"
+       components: ["main"]
+   roles:
+   - ansible-awesome-software 
+```
 
 ### Пример для RHEL-системы (Rocky Linux 9)
-yaml --- - name: Setup RHEL-based workstation hosts: rockylinux become: yes gather_facts: yes vars: custom_awesome_repo_list: - id: "epel" name: "EPEL for RHEL 9" baseurl: "https://download.fedoraproject.org/pub/epel/9/Everything/x86_64/" enabled: 1 gpgcheck: 1 gpgkey: "https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-9" custom_awesome_package_list_base: - htop - git - vim-enhanced roles: - nightsnake.ansible-awesome-software !#
+```yaml
+ ---
+ - name: Setup RHEL-based workstation
+   hosts: rockylinux
+   become: yes
+   gather_facts: yes
+   vars: 
+    custom_awesome_repo_list:
+     - id: "epel"
+       name: "EPEL for RHEL 9"
+       baseurl: "https://download.fedoraproject.org/pub/epel/9/Everything/x86_64/"
+       enabled: 1
+       gpgcheck: 1
+       gpgkey: "https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-9"
+    custom_awesome_package_list_base:
+     - htop
+     - git
+     - vim-enhanced
+   roles: 
+    - ansible-awesome-software
+```
 
 ### Только управление репозиториями
-yaml --- - name: Configure repositories only hosts: all become: yes gather_facts: yes vars: awesome_remove_all_repos: true custom_awesome_repo_list: - repo: "deb http://archive.ubuntu.com/ubuntu noble main restricted universe multiverse" file: "ubuntu_main" roles: - nightsnake.ansible-awesome-software tags: awesome_repo !#
+```yaml
+ ---
+ - name: Configure repositories only
+   hosts: all
+   become: yes
+   gather_facts: yes
+   vars: 
+    awesome_remove_all_repos: true
+    custom_awesome_repo_list:
+     - repo: "deb http://archive.ubuntu.com/ubuntu noble main restricted universe multiverse"
+       file: "ubuntu_main"
+   roles:
+    - ansible-awesome-software
+   tags: awesome_repo
+```
 
 ### Только установка пакетов
 ```yaml
