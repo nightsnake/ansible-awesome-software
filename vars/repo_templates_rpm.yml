@@ -1,0 +1,103 @@
+# vars/repo_templates_rpm.yml
+---
+# Шаблоны репозиториев для различных RHEL-подобных дистрибутивов
+repo_templates:
+  almalinux:
+    - name: "almalinux_baseos"
+      description: "AlmaLinux $releasever - BaseOS"
+      baseurl: "https://repo.almalinux.org/almalinux/$releasever/BaseOS/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux"
+      enabled: 1
+    - name: "almalinux_appstream"
+      description: "AlmaLinux $releasever - AppStream"
+      baseurl: "https://repo.almalinux.org/almalinux/$releasever/AppStream/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux"
+      enabled: 1
+    - name: "almalinux_extras"
+      description: "AlmaLinux $releasever - Extras"
+      baseurl: "https://repo.almalinux.org/almalinux/$releasever/extras/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux"
+      enabled: 1
+    - name: "almalinux_plus"
+      description: "AlmaLinux $releasever - Plus"
+      baseurl: "https://repo.almalinux.org/almalinux/$releasever/Plus/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux"
+      enabled: 0
+
+  rocky:
+    - name: "rocky_baseos"
+      description: "Rocky Linux $releasever - BaseOS"
+      baseurl: "https://download.rockylinux.org/pub/rocky/$releasever/BaseOS/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://download.rockylinux.org/pub/rocky/RPM-GPG-KEY-Rocky-$releasever"
+      enabled: 1
+    - name: "rocky_appstream"
+      description: "Rocky Linux $releasever - AppStream"
+      baseurl: "https://download.rockylinux.org/pub/rocky/$releasever/AppStream/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://download.rockylinux.org/pub/rocky/RPM-GPG-KEY-Rocky-$releasever"
+      enabled: 1
+    - name: "rocky_extras"
+      description: "Rocky Linux $releasever - Extras"
+      baseurl: "https://download.rockylinux.org/pub/rocky/$releasever/extras/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://download.rockylinux.org/pub/rocky/RPM-GPG-KEY-Rocky-$releasever"
+      enabled: 1
+    - name: "rocky_plus"
+      description: "Rocky Linux $releasever - Plus"
+      baseurl: "https://download.rockylinux.org/pub/rocky/$releasever/Plus/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://download.rockylinux.org/pub/rocky/RPM-GPG-KEY-Rocky-$releasever"
+      enabled: 0
+
+  centos:
+    - name: "centos_baseos"
+      description: "CentOS Stream $releasever - BaseOS"
+      baseurl: "https://mirror.stream.centos.org/$releasever-stream/BaseOS/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://mirror.stream.centos.org/RPM-GPG-KEY-CentOS-Official"
+      enabled: 1
+    - name: "centos_appstream"
+      description: "CentOS Stream $releasever - AppStream"
+      baseurl: "https://mirror.stream.centos.org/$releasever-stream/AppStream/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://mirror.stream.centos.org/RPM-GPG-KEY-CentOS-Official"
+      enabled: 1
+    - name: "centos_extras"
+      description: "CentOS Stream $releasever - Extras"
+      baseurl: "https://mirror.stream.centos.org/$releasever-stream/extras/$basearch/os/"
+      gpgcheck: 1
+      gpgkey: "https://mirror.stream.centos.org/RPM-GPG-KEY-CentOS-Official"
+      enabled: 1
+
+  rhel:
+    - name: "rhel_baseos"
+      description: "Red Hat Enterprise Linux $releasever - BaseOS"
+      baseurl: "https://cdn.redhat.com/content/dist/rhel$releasever/$basearch/baseos/os/"
+      gpgcheck: 1
+      gpgkey: "file:///etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release"
+      enabled: 1
+    - name: "rhel_appstream"
+      description: "Red Hat Enterprise Linux $releasever - AppStream"
+      baseurl: "https://cdn.redhat.com/content/dist/rhel$releasever/$basearch/appstream/os/"
+      gpgcheck: 1
+      gpgkey: "file:///etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release"
+      enabled: 1
+
+  epel:
+    - name: "epel"
+      description: "Extra Packages for Enterprise Linux $releasever - $basearch"
+      baseurl: "https://download.fedoraproject.org/pub/epel/$releasever/Everything/$basearch/"
+      gpgcheck: 1
+      gpgkey: "https://download.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-$releasever"
+      enabled: 1
+    - name: "epel-testing"
+      description: "Extra Packages for Enterprise Linux $releasever - $basearch - Testing"
+      baseurl: "https://download.fedoraproject.org/pub/epel/testing/$releasever/Everything/$basearch/"
+      gpgcheck: 1
+      gpgkey: "https://download.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-$releasever"
+      enabled: 0

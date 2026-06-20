@@ -1,0 +1,13 @@
+# templates/rpm_repo.j2
+[{{ repo_name }}]
+name={{ repo_description }}
+{% if repo_baseurl %}
+baseurl={{ repo_baseurl }}
+{% endif %}
+gpgcheck={{ repo_gpgcheck }}
+{% if repo_gpgkey %}
+gpgkey={{ repo_gpgkey }}
+{% endif %}
+enabled={{ repo_enabled }}
+skip_if_unavailable={{ repo_skip_if_unavailable | default('1') }}
+sslverify={{ repo_sslverify | default('1') }}

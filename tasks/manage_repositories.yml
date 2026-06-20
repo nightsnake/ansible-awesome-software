@@ -15,7 +15,7 @@
   when: custom_awesome_repo_list | selectattr('name', 'defined') | list | length > 0
   register: install_debian_result
   failed_when: install_debian_result.failed
-  
+
 - name: Remove all existing repositories if flag is set
   when: awesome_remove_all_repos | bool
   block:
@@ -30,7 +30,7 @@
         mode: '0644'
       when: ansible_facts['os_family'] == "Debian"
       register: backup_result
-      failed_when: 
+      failed_when:
         - backup_result.failed
         - "'No such file or directory' not in backup_result.msg | default('')"
 
@@ -66,7 +66,7 @@
 - name: Debug - show default repos before addition
   ansible.builtin.debug:
     msg: "Default repositories to add: {{ _default_awesome_repo_list }}"
-  when: 
+  when:
     - awesome_debug | bool
     - _default_awesome_repo_list is defined
   failed_when: false
@@ -74,7 +74,7 @@
 - name: Debug - show custom repos before addition
   ansible.builtin.debug:
     msg: "Custom repositories to add: {{ custom_awesome_repo_list }}"
-  when: 
+  when:
     - awesome_debug | bool
     - custom_awesome_repo_list is defined
   failed_when: false
@@ -83,33 +83,39 @@
 # Установка репозиториев по умолчанию
 # ============================================
 
-- name: Set default repo filename based on distribution
-  ansible.builtin.set_fact:
-    _default_repo_filename: "{{ ansible_distribution | lower }}"
-  when: _default_awesome_repo_list | length > 0
-
-- name: Debug default repo filename
-  ansible.builtin.debug:
-    msg: "Default repos will be written to: {{ _default_repo_filename }}.list"
-  when: awesome_debug | bool and _default_awesome_repo_list | length > 0
-  failed_when: false
-
-- name: Write default repositories to single .list file
-  ansible.builtin.apt_repository:
-    repo: "{{ item }}"
-    state: present
-    update_cache: false
-    filename: "{{ _default_repo_filename }}"
-    codename: "{{ ansible_distribution_release if ansible_distribution == 'LinuxMint' else omit }}"
-  loop: "{{ _default_awesome_repo_list }}"
-  when: 
+- name: "DEB: Add default distribution repositories"
+  when:
+    - awesome_add_default_repos | bool
     - _default_awesome_repo_list | length > 0
-  register: default_repo_result
-  failed_when: 
-    - default_repo_result.failed
-    - "'already exists' not in default_repo_result.msg | default('')"
-    - "'already added' not in default_repo_result.msg | default('')"
-  notify: update apt cache for repos
+
+  block:
+    - name: Set default repo filename based on distribution
+      ansible.builtin.set_fact:
+        _default_repo_filename: "{{ ansible_distribution | lower }}"
+      when: _default_awesome_repo_list | length > 0
+
+    - name: Debug default repo filename
+      ansible.builtin.debug:
+        msg: "Default repos will be written to: {{ _default_repo_filename }}.list"
+      when: awesome_debug | bool and _default_awesome_repo_list | length > 0
+      failed_when: false
+
+    - name: Write default repositories to single .list file
+      ansible.builtin.apt_repository:
+        repo: "{{ item }}"
+        state: present
+        update_cache: false
+        filename: "{{ _default_repo_filename }}"
+        codename: "{{ ansible_distribution_release if ansible_distribution == 'LinuxMint' else omit }}"
+      loop: "{{ _default_awesome_repo_list }}"
+      when:
+        - _default_awesome_repo_list | length > 0
+      register: default_repo_result
+      failed_when:
+        - default_repo_result.failed
+        - "'already exists' not in default_repo_result.msg | default('')"
+        - "'already added' not in default_repo_result.msg | default('')"
+      notify: update apt cache for repos
 
 # ============================================
 # Обработка пользовательских репозиториев

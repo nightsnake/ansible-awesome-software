@@ -3,8 +3,16 @@
 # Флаги управления репозиториями
 # ============================================
 
-# Удалить ВСЕ существующие репозитории перед добавлением новых
+# Удалять ли все существующие репозитории перед добавлением новых.
+# Для RPM это эквивалент очистки /etc/yum.repos.d/ и /etc/zypp/repos.d/
 awesome_remove_all_repos: false
+
+# Добавлять ли стандартные (дистрибутивные) репозитории.
+# Для Debian/Ubuntu это main/universe/etc. Для AlmaLinux/RHEL - это baseos, appstream, extras.
+awesome_add_default_repos: false
+
+# Добавлять ли EPEL-репозиторий (только для RHEL-подобных систем).
+awesome_add_epel: true
 
 # Конвертировать существующие репозитории в формат deb822
 awesome_convert_to_deb822: false

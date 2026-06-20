@@ -62,10 +62,11 @@
     cache_valid_time: "{{ apt_cache_valid_time }}"
   when: _final_package_list_network | length > 0
 
-- name: Install QEMU guest agent for virtual machines
-  when: 
+- name: "Install QEMU guest agent for virtual machines (Debian)"
+  when:
     - awesome_install_qemu_agent | default(true)
     - is_virtual_machine | default(false)
+    - ansible_facts['os_family'] == "Debian"
   block:
     - name: Install QEMU guest agent for virtual machines
       ansible.builtin.apt:
