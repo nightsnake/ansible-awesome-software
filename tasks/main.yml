@@ -14,6 +14,7 @@
     - name: "DEB: Load repository templates"
       ansible.builtin.include_vars:
         file: repo_templates.yml
+      when: repo_templates is not defined
 
     - name: Set default repos for Debian
       ansible.builtin.set_fact:
@@ -42,6 +43,8 @@
     - name: "RPM: Load repository templates"
       ansible.builtin.include_vars:
         file: repo_templates_rpm.yml
+      when: repo_templates is not defined
+
     - name: Set default repos for AlmaLinux
       ansible.builtin.set_fact:
         _default_awesome_repo_list: "{{ repo_templates.almalinux }}"
