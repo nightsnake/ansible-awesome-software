@@ -20,7 +20,7 @@ repo_templates:
       - "deb http://archive.ubuntu.com/ubuntu wily-updates main restricted universe multiverse"
       - "deb http://archive.ubuntu.com/ubuntu wily-backports main restricted universe multiverse"
       - "deb http://security.ubuntu.com/ubuntu wily-security main restricted universe multiverse"
-  
+
   Debian:
     "12":
       - "deb http://deb.debian.org/debian bookworm main contrib non-free non-free-firmware"
@@ -30,7 +30,7 @@ repo_templates:
       - "deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware"
       - "deb http://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware"
       - "deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware"
-  
+
   LinuxMint:
     "22":
       - "deb http://packages.linuxmint.com wilma main upstream import backport"
@@ -50,4 +50,3 @@ repo_templates:
       - "deb http://archive.ubuntu.com/ubuntu jammy-updates main restricted universe multiverse"
       - "deb http://archive.ubuntu.com/ubuntu jammy-backports main restricted universe multiverse"
       - "deb http://security.ubuntu.com/ubuntu jammy-security main restricted universe multiverse"
-      

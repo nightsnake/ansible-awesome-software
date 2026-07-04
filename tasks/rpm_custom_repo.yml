@@ -8,7 +8,7 @@
     disable_gpg_check: "{{ repo_item.disable_gpg_check | default(false) }}"
 
 - name: "RPM Custom Repo: Add repository from definition"
-  when: 
+  when:
     - repo_item.name is defined
     - (repo_item.baseurl is defined) or (repo_item.mirrorlist is defined)
   block:
@@ -33,7 +33,7 @@
         repo_sslclientkey: "{{ repo_item.sslclientkey | default('') }}"
 
 - name: "RPM Custom Repo: Skip invalid repository definition"
-  when: 
+  when:
     - repo_item.name is defined
     - (repo_item.baseurl is not defined) and (repo_item.mirrorlist is not defined)
   ansible.builtin.debug:

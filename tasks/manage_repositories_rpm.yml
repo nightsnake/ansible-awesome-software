@@ -102,4 +102,3 @@
       loop: "{{ custom_awesome_repo_list }}"
       loop_control:
         loop_var: repo_item
-

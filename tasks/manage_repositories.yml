@@ -127,7 +127,7 @@
   block:
     # Обработка legacy репозиториев (формат .list)
     # Репозиторий описывается словарём с полем 'repo'
-    # Имя файла берётся из поля 'file'  
+    # Имя файла берётся из поля 'file'
     - name: Add legacy format repositories (.list files)
       ansible.builtin.apt_repository:
         repo: "{{ item.repo }}"
@@ -137,7 +137,7 @@
         codename: "{{ ansible_distribution_release if ansible_distribution == 'LinuxMint' else omit }}"
       loop: "{{ custom_awesome_repo_list | selectattr('repo', 'defined') | list }}"
       register: legacy_repo_result
-      failed_when: 
+      failed_when:
         - legacy_repo_result.failed
         - "'already exists' not in legacy_repo_result.msg | default('')"
         - "'already added' not in legacy_repo_result.msg | default('')"
@@ -160,7 +160,7 @@
         state: present
       loop: "{{ custom_awesome_repo_list | selectattr('name', 'defined') | list }}"
       register: deb822_repo_result
-      failed_when: 
+      failed_when:
         - deb822_repo_result.failed
         - "'already exists' not in deb822_repo_result.msg | default('')"
         - "'already added' not in deb822_repo_result.msg | default('')"
@@ -173,10 +173,10 @@
         state: present
       loop: "{{ custom_awesome_repo_list | selectattr('url', 'defined') | list }}"
       register: deburl_repo_result
-      failed_when: 
+      failed_when:
         - deburl_repo_result.failed
         - "'already exists' not in deburl_repo_result.msg | default('')"
-        - "'already added' not in deburl_repo_result.msg | default('')"      
+        - "'already added' not in deburl_repo_result.msg | default('')"
       notify: update apt cache for repos
 
 - name: Update apt cache after repository changes

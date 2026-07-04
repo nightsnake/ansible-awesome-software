@@ -93,7 +93,7 @@
         # Для RHEL-систем используем мажорную версию как релиз, если нет отдельного кодового имени
         distro_release: "{{ ansible_distribution_release | default(ansible_distribution_major_version) }}"
         distro_codename: "{{ ansible_distribution_release | default(ansible_distribution_major_version) }}"
-        
+
 - name: Display detected distribution info (only if debug enabled)
   ansible.builtin.debug:
     msg:

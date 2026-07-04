@@ -3,8 +3,10 @@
 # Базовые пакеты для RHEL-подобных систем
 default_awesome_package_list_rpm_base:
   - curl
+  - ca-certificates
   - wget
   - git
+  - vim
   - vim-enhanced
   - htop
   - tmux
@@ -14,6 +16,19 @@ default_awesome_package_list_rpm_base:
   - jq
   - yum-utils
   - dnf-plugins-core
+  - nano
+  - util-linux
+  - time
+  - rsyslog
+  - man-db
+  - logrotate
+  - bzip2
+  - info
+  - zip
+  - reptyr
+  - ripgrep
+  - bat
+  - btop
 
 # Системные пакеты для RHEL-подобных систем
 default_awesome_package_list_rpm_system:
@@ -27,16 +42,11 @@ default_awesome_package_list_rpm_system:
   - openssh-server
   - openssh-clients
   - rsync
-  - bind-utils
-  - net-tools
-  - traceroute
-  - mtr
-  - telnet
   - lsof
   - strace
-  - tcpdump
-  - nmap-ncat
   - socat
+  - glibc-common
+  - most
 
 # Десктопные пакеты для RHEL-подобных систем
 default_awesome_package_list_rpm_desktop: []
@@ -53,4 +63,12 @@ default_awesome_package_list_rpm_network:
   - iperf3
   - speedtest-cli
   - whois
-  - dnsutils
+  - tcpdump
+  - bind-utils
+  - net-tools
+  - nftables
+  - nmap
+  - traceroute
+  - mtr
+  - telnet
+  - vnstat
