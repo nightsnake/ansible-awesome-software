@@ -76,7 +76,7 @@
       tags: awesome_pkg_install
 
     - name: Enable and start QEMU guest agent service
-      ansible.builtin.systemd:
+      ansible.builtin.systemd_service:
         name: qemu-guest-agent
         state: started
         enabled: true

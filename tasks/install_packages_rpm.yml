@@ -23,6 +23,7 @@
     name: "{{ all_packages_to_install }}"
     state: present
     update_cache: true
+    skip_broken: true
   register: dnf_install_result
   # Игнорируем ошибки для пакетов, которых нет в репозиториях
   failed_when:
@@ -56,7 +57,7 @@
         update_cache: true
 
     - name: "Enable and start qemu-guest-agent service"
-      ansible.builtin.systemd:
+      ansible.builtin.systemd_service:
         name: qemu-guest-agent
         state: started
         enabled: true
