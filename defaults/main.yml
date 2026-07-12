@@ -76,6 +76,78 @@ default_awesome_package_list_network:
   - telnet
   - dnsutils
 
+# Базовые пакеты для RHEL-подобных систем
+default_awesome_package_list_rpm_base:
+  - curl
+  - ca-certificates
+  - wget
+  - git
+  - vim
+  - vim-enhanced
+  - htop
+  - tmux
+  - zsh
+  - bash-completion
+  - tree
+  - jq
+  - yum-utils
+  - dnf-plugins-core
+  - nano
+  - util-linux
+  - time
+  - rsyslog
+  - man-db
+  - logrotate
+  - bzip2
+  - info
+  - zip
+  - reptyr
+  - ripgrep
+  - bat
+  - btop
+
+# Системные пакеты для RHEL-подобных систем
+default_awesome_package_list_rpm_system:
+  - autoconf
+  - libtool
+  - pkgconfig
+  - kernel-devel
+  - kernel-headers
+  - dkms
+  - openssl
+  - openssh-server
+  - openssh-clients
+  - rsync
+  - lsof
+  - strace
+  - socat
+  - glibc-common
+  - most
+
+# Десктопные пакеты для RHEL-подобных систем
+default_awesome_package_list_rpm_desktop: []
+
+# Мультимедиа пакеты для RHEL-подобных систем
+default_awesome_package_list_rpm_multimedia: []
+
+# Сетевые пакеты для RHEL-подобных систем
+default_awesome_package_list_rpm_network:
+  - iftop
+  - iotop
+  - nethogs
+  - bmon
+  - iperf3
+  - whois
+  - tcpdump
+  - bind-utils
+  - net-tools
+  - nftables
+  - nmap
+  - traceroute
+  - mtr
+  - telnet
+  - vnstat
+
 # ============================================
 # Пользовательские списки (переопределяются в vars)
 # ============================================
@@ -103,10 +175,10 @@ custom_awesome_package_list_network: []
 #    Примеры:
 #      - repo: "deb http://archive.ubuntu.com/ubuntu noble main restricted"
 #        file: "ubuntu_main"
-#      
+#
 #      - repo: "ppa:nginx/stable"
 #        file: "nginx"
-#      
+#
 #      - repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu noble stable"
 #        file: "docker"
 #

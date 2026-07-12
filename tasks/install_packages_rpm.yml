@@ -1,9 +1,5 @@
 # tasks/install_packages_rpm.yml
 ---
-- name: "RPM: Load package lists"
-  ansible.builtin.include_vars:
-    file: package_lists_rpm.yml
-
 - name: "RPM: Combine default and custom package lists"
   ansible.builtin.set_fact:
     combined_package_list_base: "{{ default_awesome_package_list_rpm_base + (custom_awesome_package_list_base | default([])) }}"
@@ -41,7 +37,6 @@
         name: "*"
         state: latest
         update_cache: true
-        cache_valid_time: "{{ apt_cache_valid_time | default(3600) }}"
       register: dnf_upgrade_result
 
     - name: "Display upgrade results"
