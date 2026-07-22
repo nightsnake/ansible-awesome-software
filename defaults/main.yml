@@ -57,7 +57,6 @@ default_awesome_package_list_system:
   - unzip
   - tmux
   - apt-transport-https
-  - software-properties-common
   - htop
 
 # Мультимедиа пакеты

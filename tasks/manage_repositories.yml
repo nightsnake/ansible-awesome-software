@@ -91,7 +91,7 @@
   block:
     - name: Set default repo filename based on distribution
       ansible.builtin.set_fact:
-        _default_repo_filename: "{{ ansible_distribution | lower }}"
+        _default_repo_filename: "{{ ansible_facts['distribution'] | lower }}"
       when: _default_awesome_repo_list | length > 0
 
     - name: Debug default repo filename
@@ -106,7 +106,7 @@
         state: present
         update_cache: false
         filename: "{{ _default_repo_filename }}"
-        codename: "{{ ansible_distribution_release if ansible_distribution == 'LinuxMint' else omit }}"
+        codename: "{{ ansible_facts['distribution_release'] if ansible_facts['distribution'] == 'LinuxMint' else omit }}"
       loop: "{{ _default_awesome_repo_list }}"
       when:
         - _default_awesome_repo_list | length > 0
@@ -134,7 +134,7 @@
         state: present
         update_cache: false
         filename: "{{ item.file }}"
-        codename: "{{ ansible_distribution_release if ansible_distribution == 'LinuxMint' else omit }}"
+        codename: "{{ ansible_facts['distribution_release'] if ansible_facts['distribution'] == 'LinuxMint' else omit }}"
       loop: "{{ custom_awesome_repo_list | selectattr('repo', 'defined') | list }}"
       register: legacy_repo_result
       failed_when:

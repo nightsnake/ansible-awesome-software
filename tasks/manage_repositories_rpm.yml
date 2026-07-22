@@ -46,7 +46,7 @@
   block:
     - name: Set default repo filename based on distribution
       ansible.builtin.set_fact:
-        _default_repo_filename: "{{ ansible_distribution | lower }}"
+        _default_repo_filename: "{{ ansible_facts['distribution'] | lower }}"
       when: _default_awesome_repo_list | length > 0
 
     - name: Debug default repo filename

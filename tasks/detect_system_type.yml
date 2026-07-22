@@ -1,8 +1,8 @@
 ---
 - name: Detect system virtualization type
   ansible.builtin.set_fact:
-    system_virt_type: "{{ ansible_virtualization_type | default('unknown') }}"
-    system_virt_role: "{{ ansible_virtualization_role | default('guest') }}"
+    system_virt_type: "{{ ansible_facts['virtualization_type'] | default('unknown') }}"
+    system_virt_role: "{{ ansible_facts['virtualization_role'] | default('guest') }}"
 
 - name: Display virtualization info in debug mode
   ansible.builtin.debug:

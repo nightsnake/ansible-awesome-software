@@ -38,6 +38,7 @@
         name: "*"
         state: latest
         update_cache: true
+        best: false
       register: dnf_upgrade_result
 
     - name: "Display upgrade results"
