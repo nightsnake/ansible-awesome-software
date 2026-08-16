@@ -33,6 +33,7 @@
       failed_when:
         - backup_result.failed
         - "'No such file or directory' not in backup_result.msg | default('')"
+        - "'Source /etc/apt/sources.list not found' not in backup_result.msg | default('')"
 
     - name: Find all repository files in sources.list.d
       ansible.builtin.find:

@@ -38,7 +38,8 @@
         name: "*"
         state: latest
         update_cache: true
-        best: false
+  #меняем best на nobest в целях совместимости с более старыми версиями ansible (2.17+)      
+        nobest: true
       register: dnf_upgrade_result
 
     - name: "Display upgrade results"
