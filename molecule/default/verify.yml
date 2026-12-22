@@ -1,0 +1,27 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read generated deb822 sources
+      ansible.builtin.slurp:
+        src: /etc/apt/sources.list.d/debian.sources
+      register: _debian_sources
+
+    - name: Assert base repository is deb822 with the right codename
+      ansible.builtin.assert:
+        that:
+          - "'Types: deb' in (_debian_sources.content | b64decode)"
+          - "'URIs: http://deb.debian.org/debian' in (_debian_sources.content | b64decode)"
+          - "'bookworm' in (_debian_sources.content | b64decode)"
+
+    - name: Assert security repository exists
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list.d/debian-security.sources
+      register: _security_sources
+
+    - name: Assert security repo written
+      ansible.builtin.assert:
+        that:
+          - _security_sources.stat.exists

@@ -1,0 +1,9 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Refresh dnf metadata
+      ansible.builtin.command: dnf makecache
+      changed_when: false

@@ -1,0 +1,54 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read PPA-by-name sources
+      ansible.builtin.slurp:
+        src: /etc/apt/sources.list.d/ondrej-php.sources
+      register: _ondrej_sources
+
+    - name: Assert PPA-by-name resolved to deb822 with the launchpad URI
+      ansible.builtin.assert:
+        that:
+          - "'URIs: https://ppa.launchpadcontent.net/ondrej/php/ubuntu' in (_ondrej_sources.content | b64decode)"
+          - "'Suites: noble' in (_ondrej_sources.content | b64decode)"
+          - "'Signed-By: /etc/apt/keyrings/ondrej-php.asc' in (_ondrej_sources.content | b64decode)"
+
+    - name: Read full-description PPA sources
+      ansible.builtin.slurp:
+        src: /etc/apt/sources.list.d/deadsnakes.sources
+      register: _deadsnakes_sources
+
+    - name: Assert full-description PPA written with custom key
+      ansible.builtin.assert:
+        that:
+          - "'URIs: https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu' in (_deadsnakes_sources.content | b64decode)"
+          - "'Signed-By: /etc/apt/keyrings/deadsnakes.asc' in (_deadsnakes_sources.content | b64decode)"
+
+    - name: Assert signing keys were fetched
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/apt/keyrings/ondrej-php.asc
+        - /etc/apt/keyrings/deadsnakes.asc
+      register: _keyrings
+
+    - name: Assert keyrings exist
+      ansible.builtin.assert:
+        that:
+          - _keyrings.results | map(attribute='stat') | map(attribute='exists') | list | select() | list | length == 2
+
+    - name: Run apt-get update against the PPAs
+      ansible.builtin.command: apt-get update  # noqa: command-instead-of-module
+      changed_when: false
+      register: _apt_update
+
+    - name: Assert both PPAs resolve without key errors
+      ansible.builtin.assert:
+        that:
+          - _apt_update.rc == 0
+          - "'ondrej/php/ubuntu' in _apt_update.stdout"
+          - "'deadsnakes/ppa/ubuntu' in _apt_update.stdout"
+          - "'NO_PUBKEY' not in _apt_update.stderr"

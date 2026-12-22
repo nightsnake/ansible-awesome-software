@@ -1,0 +1,26 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read generated RPM repo
+      ansible.builtin.slurp:
+        src: /etc/yum.repos.d/rocky_baseos.repo
+      register: _rocky_baseos
+
+    - name: Assert baseos repo uses native dnf variables
+      ansible.builtin.assert:
+        that:
+          - "'[rocky_baseos]' in (_rocky_baseos.content | b64decode)"
+          - "'$releasever/BaseOS/$basearch' in (_rocky_baseos.content | b64decode)"
+
+    - name: Assert EPEL repo exists
+      ansible.builtin.stat:
+        path: /etc/yum.repos.d/epel.repo
+      register: _epel
+
+    - name: Assert EPEL written
+      ansible.builtin.assert:
+        that:
+          - _epel.stat.exists
