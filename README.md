@@ -1,301 +1,307 @@
-# Awesome Software Ansible role
+# awesome-software
 
-Ansible роль для установки репозиториев и программного обеспечения на системы семейств Debian и Red Hat.
+An Ansible role to configure repositories and install/remove software packages
+on **Debian/Ubuntu/Linux Mint** and **RHEL/Rocky/AlmaLinux/CentOS** systems.
 
-Роль оптимизирована для автоматизации настройки рабочей станции с поддержкой формата deb822, установкой DEB-пакетов по URL, управлением YUM/DNF репозиториями и интеллектуальным определением типа системы.
+The role detects the distribution and system type (VM / container / bare metal),
+can rebuild the default distribution repositories in the modern **deb822**
+(`.sources`) format, manages custom repositories, and installs/removes packages
+in logical groups.
 
+## Supported distributions
 
-## Поддерживаемые дистрибутивы
+| Family | Distributions |
+| --- | --- |
+| Debian | Debian 12/13, Ubuntu 22.04/24.04/26.04, Linux Mint 21.3/22/22.1/22.2/22.3 |
+| Red Hat | RHEL, CentOS (Stream), Rocky Linux, AlmaLinux (8/9) |
 
-Debian-семейство
-| Дистрибутив | Версии | Кодовые имена |
-|---|---|---|
-| Ubuntu | 22.04, 24.04, 26.04 | Jammy, Noble, Wily |
-| Debian | 12, 13 | Bookworm, Trixie |
-| Linux Mint | 21.3, 22, 22.3 | Virginia, Wilma, Zena |
+## Features
 
-Red Hat-семейство
-| Дистрибутив | Версии | Примечания |
-|---|---|---|
-| Red Hat Enterprise Linux | 8, 9 | Поддержка через факт ansible_os_family |
-| CentOS | 7, 8, 9 | Включая Stream версии |
-| Rocky Linux | 8, 9 | Полная совместимость с RHEL |
-| AlmaLinux | 8, 9 | Полная совместимость с RHEL |
+* Automatic distribution detection (name, version, codename, family).
+* Automatic system-type detection (VM / container / bare metal) and
+  `qemu-guest-agent` installation on VMs.
+* Rebuild the default distribution repositories in **deb822** format (Debian
+  family) — main, updates, backports (Ubuntu) and security.
+* Redefine the default repositories via the `repo_templates` variable to point
+  at a local mirror.
+* Manage custom repositories: Debian legacy (`.list`), Debian deb822
+  (`.sources`), RHEL (`.repo`), or a repository shipped as a `.deb`/`.rpm`
+  package installed from a URL.
+* EPEL support (RHEL family).
+* Install packages grouped by category (base / system / desktop / multimedia /
+  network) in a single package-manager transaction.
+* Remove packages defined in `deleted_awesome_package_list`.
+* Optional full-system upgrade with a configurable strategy.
+* Debug mode for diagnostics.
 
+## Requirements
 
-## Возможности
+* Ansible-core **2.14+**.
+* Root access — run with `become: true`.
+* Debian family: `python3-apt` and `python3-debian` (installed automatically).
 
-- Автоматическое определение версии дистрибутива (Ubuntu | Noble | 24.04)
-- Автоматическое определение типа системы (виртуальная машина/контейнер/bare metal)
-- Автоматическая установка qemu-guest-agent на виртуальные машины
-- Управление репозиториями с опцией удаления всех текущих
-- Поддержка RHEL-репозиториев (YUM/DNF) через файлы .repo
-- Поддержка формата deb822 (.sources) наряду с legacy форматом (.list) для Debian
-- Установка репозиториев через DEB-пакет по прямой ссылке
-- Конвертация существующих репозиториев в deb822
-- Установка пакетов группами (base/system/desktop/multimedia/network) за один вызов пакетного менеджера
-- Опция обновления всех пакетов (apt_upgrade) с выбором стратегии
-- Теги для выборочного выполнения задач (awesome_repo, awesome_pkg_install)
-- Режим отладки для диагностики проблем
+## Role variables
 
+### Repository management
 
-## Переменные
+| Variable | Default | Description |
+| --- | --- | --- |
+| `awesome_remove_all_repos` | `false` | Remove all existing repositories before adding new ones. |
+| `awesome_add_default_repos` | `false` | Add the standard distribution repositories. |
+| `awesome_add_epel` | `true` | Add EPEL (RHEL family only). |
+| `repo_templates` | *(from vars)* | Definition of the default distribution repositories (see below). |
+| `custom_awesome_repo_list` | `[]` | Additional user repositories. |
 
-### Основные настройки
-| Переменная | Тип | Значение по умолчанию | Описание |
-|---|---|---|---|
-| awesome_debug | bool | false | Включить подробный вывод отладки |
-| awesome_remove_all_repos | bool | false | Удалить все существующие репозитории перед добавлением новых |
-| awesome_convert_to_deb822 | bool | false | Конвертировать существующие репозитории в формат deb822 (только Debian) |
-| awesome_install_qemu_agent | bool | true | Установить qemu-guest-agent на виртуальные машины |
-| apt_upgrade | string/bool | false | Обновить все пакеты (true/false/dist/full/safe) |
-| apt_autoremove | bool | false | Автоматически удалять ненужные зависимости |
-| apt_cache_valid_time | int | 3600 | Время кэширования apt в секундах |
+### System upgrade
 
-### Списки пакетов
-Роль разбивает пакеты на логические группы для оптимизированной установки. Для RHEL-систем имена пакетов автоматически адаптируются.
-| Переменная | Описание | Примеры пакетов (Debian/RHEL) |
-|---|---|---|
-| default_awesome_package_list_base | Базовые системные пакеты | curl, wget, git, vim, htop |
-| default_awesome_package_list_system | Системные утилиты | build-essential / "Development Tools", dkms, ssh |
-| default_awesome_package_list_desktop | Приложения для рабочего стола | firefox, thunderbird, vlc |
-| default_awesome_package_list_multimedia | Мультимедиа пакеты | ffmpeg, audacity, gstreamer |
-| default_awesome_package_list_network | Сетевые утилиты | nmap, wireshark, openvpn |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `apt_upgrade` | `false` | Upgrade all packages: `false`, `true`, `dist`, `full`, `safe`. |
+| `apt_autoremove` | `false` | Remove unneeded dependencies after the upgrade. |
+| `apt_cache_valid_time` | `3600` | apt cache validity in seconds. |
+| `awesome_install_qemu_agent` | `true` | Install `qemu-guest-agent` on VMs. |
 
-Для каждого списка есть соответствующая кастомная переменная:
-- custom_awesome_package_list_base
-- custom_awesome_package_list_system
-- custom_awesome_package_list_desktop
-- custom_awesome_package_list_multimedia
-- custom_awesome_package_list_network
+### Package lists (install)
 
-### Управление репозиториями
+Debian family:
 
-#### Debian-семейство
-Роль автоматически добавляет стандартные репозитории для вашего дистрибутива:
-- Debian: main, security, updates
-- Ubuntu: main, restricted, universe, multiverse, updates, backports, security
-- Linux Mint: репозитории Mint + базовые репозитории Ubuntu
-Дефолтные репозитории записываются в файл /etc/apt/sources.list.d/дистрибутив.list.
+| Variable | Example packages |
+| --- | --- |
+| `default_awesome_package_list_base` | (empty by default) |
+| `default_awesome_package_list_system` | python3, nano, sudo, tmux, htop |
+| `default_awesome_package_list_desktop` | (empty by default) |
+| `default_awesome_package_list_multimedia` | (empty by default) |
+| `default_awesome_package_list_network` | curl, wget, traceroute, tcpdump, dnsutils |
 
-#### Red Hat-семейство
-Для RHEL-систем роль может управлять репозиториями через пользовательские списки. Стандартные репозитории (BaseOS, AppStream, EPEL) можно добавить вручную через переменные.
+RHEL family (add `_rpm_` before the category):
 
-#### Пользовательские репозитории
-| Переменная | Тип | Описание |
-|---|---|---|
-| custom_awesome_repo_list | list | Пользовательские репозитории в одном из форматов |
+| Variable | Example packages |
+| --- | --- |
+| `default_awesome_package_list_rpm_base` | curl, git, vim, htop, tmux |
+| `default_awesome_package_list_rpm_system` | openssh-server, dkms, strace |
+| `default_awesome_package_list_rpm_desktop` | (empty by default) |
+| `default_awesome_package_list_rpm_multimedia` | (empty by default) |
+| `default_awesome_package_list_rpm_network` | tcpdump, nmap, traceroute |
 
-Формат для Debian (LEGACY): создаётся файл .list
-Поля:
-- repo (обязательное): строка с описанием репозитория (deb-строка или ppa:имя)
-- file (обязательное): имя файла без расширения
+Every default list has a matching `custom_*` list that is appended to it:
 
-```yml
- - repo: "deb http://deb.debian.org/debian trixie main contrib non-free" 
-   file: "debian_main"
+```
+custom_awesome_package_list_base
+custom_awesome_package_list_system
+custom_awesome_package_list_desktop
+custom_awesome_package_list_multimedia
+custom_awesome_package_list_network
 ```
 
-Формат для Debian (DEB822): создаётся файл .sources
-Поля:
-- name (обязательное): имя файла без расширения
-- type: тип репозитория, обычно 'deb'
-- uris (обязательное): URI репозитория
-- suites (обязательное): кодовое имя релиза
-- components (обязательное): список компонентов
-- signed_by: путь к ключу GPG
-- architectures: список архитектур
+### Package lists (remove)
 
-```yaml 
-- name: "zabbix" 
-  type: "deb" 
-  uris: "https://repo.zabbix.com/zabbix/7.0/debian/" 
-  suites: "trixie" 
-  components: ["main"] 
-```
+| Variable | Default | Description |
+| --- | --- | --- |
+| `deleted_awesome_package_list` | `[]` | Packages to **remove** (Debian family). |
+| `deleted_awesome_package_list_rpm` | `[]` | Packages to **remove** (RHEL family). |
 
-Формат для RHEL (YUM/DNF): создаётся файл .repo
-Поля:
-- id (обязательное): уникальный идентификатор репозитория
-- name (обязательное): название репозитория
-- baseurl (обязательное): URL репозитория
-- enabled (опциональное): включен ли репозиторий (1/0)
-- gpgcheck (опциональное): проверка GPG (1/0)
-- gpgkey (опциональное): URL ключа GPG
+### Debug
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `awesome_debug` | `false` | Print detected distribution and repository details. |
+
+## Default repositories (`repo_templates`)
+
+The default distribution repositories are defined by the `repo_templates`
+variable in `vars/repo_templates.yml` (Debian family) and
+`vars/repo_templates_rpm.yml` (RHEL family).
+
+Each Debian-family entry maps the distribution to its release codenames,
+mirrors and components:
 
 ```yaml
- - id: "epel"
-   name: "EPEL for RHEL 9" 
-   baseurl: "https://download.fedoraproject.org/pub/epel/9/Everything/x86_64/" 
-   enabled: 1 
-   gpgcheck: 1 
-   gpgkey: "https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-9" 
+repo_templates:
+  Debian:
+    versions: { "12": "bookworm", "13": "trixie" }
+    mirror: "http://deb.debian.org/debian"
+    security_mirror: "http://deb.debian.org/debian-security"
+    backports: false
+    components: [main, contrib, non-free, non-free-firmware]
+  Ubuntu:
+    versions: { "22.04": "jammy", "24.04": "noble", "26.04": "resolute" }
+    mirror: "http://archive.ubuntu.com/ubuntu"
+    security_mirror: "http://security.ubuntu.com/ubuntu"
+    backports: true
+    components: [main, restricted, universe, multiverse]
+  LinuxMint:
+    versions: { "21.3": "virginia", "22": "wilma", "22.1": "xia", "22.2": "zara", "22.3": "zena" }
+    mirror: "http://packages.linuxmint.com"
+    components: [main, upstream, import, backport]
+    ubuntu_base: { "21.3": "22.04", "22": "24.04", "22.1": "24.04", "22.2": "24.04", "22.3": "24.04" }
 ```
 
-Универсальный формат (DEB-пакет по ссылке): только для Debian
-Поля:
-- url (обязательное): прямая ссылка на DEB-пакет с репозиторием
+### Using a local mirror
 
-```yaml 
- - url: "https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb" 
-```
+Redefine `repo_templates` in your inventory or playbook vars to point the
+default repositories at a local mirror:
 
-
-## Автоматическое определение типа системы
-Роль автоматически определяет, где запущена система, используя факты Ansible:
-| Тип системы | Определение | Действие роли |
-|---|---|---|
-| Виртуальная машина | KVM, Xen, VMware, VirtualBox и др. | Устанавливает и запускает qemu-guest-agent |
-| Контейнер | Docker, LXC, LXD, Podman | Пропускает установку агента |
-| Bare metal | Физический сервер/ПК | Пропускает установку агента |
-
-
-## Автоматически определяемые факты
-Роль автоматически определяет следующие факты о дистрибутиве для всех поддерживаемых систем:
-```distro_name: "Debian" # Имя дистрибутива 
-   distro_version: "13.4" # Полная версия 
-   distro_major_version: "13" # Мажорная версия 
-   distro_release: "trixie" # Кодовое имя релиза (или версия для RHEL) 
-   distro_codename: "trixie" # Псевдоним (для обратной совместимости) 
-   distro_display: "Debian 13 (Trixie)" # Человекочитаемое представление 
-   distro_family: "Debian" # Семейство ОС (Debian/RedHat) 
-   distro_base: "Debian" # Базовая ОС (для производных) 
-   distro_normalized_version: "13" # Нормализованная версия (без минорной)
-```
-
-Дополнительные факты о виртуализации:
-```system_virt_type: "kvm" # Тип виртуализации
-   system_virt_role: "guest" # Роль (guest/host)
-   is_virtual_machine: true # Флаг виртуальной машины
-   is_container: false # Флаг контейнера
-```
-
-
-## Примеры плейбуков
-
-### Базовое использование
 ```yaml
- ---
- - name: Setup workstation with awesome software
-   hosts: all
-   become: yes
-   gather_facts: yes
-   roles:
-   - ansible-awesome-software
+- name: Use a local mirror
+  hosts: all
+  become: true
+  vars:
+    awesome_add_default_repos: true
+    repo_templates:
+      Debian:
+        versions: { "12": "bookworm", "13": "trixie" }
+        mirror: "http://mirror.internal.example.com/debian"
+        security_mirror: "http://mirror.internal.example.com/debian-security"
+        backports: false
+        components: [main, contrib, non-free, non-free-firmware]
+      Ubuntu:
+        versions: { "22.04": "jammy", "24.04": "noble", "26.04": "resolute" }
+        mirror: "http://mirror.internal.example.com/ubuntu"
+        security_mirror: "http://mirror.internal.example.com/ubuntu-security"
+        backports: true
+        components: [main, restricted, universe, multiverse]
+  roles:
+    - awesome_software
 ```
 
-### Расширенная настройка с кастомными пакетами и репозиториями
+For RHEL family, the `$releasever` and `$basearch` variables are native DNF/YUM
+variables and are resolved by the package manager, so a local mirror is just a
+change of `baseurl`:
+
 ```yaml
- ---
- - name: Advanced workstation setup
-   hosts: workstations
-   become: yes
-   gather_facts: yes
-   vars:
-     awesome_remove_all_repos: false
-     awesome_convert_to_deb822: true
-     apt_upgrade: full
-     apt_autoremove: true
-     custom_awesome_package_list_base:
-     - tmux
-     - zsh
-     - fzf
-     custom_awesome_package_list_desktop:
-     - chromium-browser
-     custom_awesome_repo_list:
-     - repo: "ppa:fish-shell/release-3"
-       file: "fish"
-     - name: "zabbix"
-       type: "deb"
-       uris: "https://repo.zabbix.com/zabbix/7.0/debian/"
-       suites: "{{ ansible_distribution_release }}"
-       components: ["main"]
-   roles:
-   - ansible-awesome-software 
+  vars:
+    awesome_add_default_repos: true
+    repo_templates:
+      rocky:
+        - name: "rocky_baseos"
+          description: "Rocky Linux $releasever - BaseOS"
+          baseurl: "http://mirror.internal.example.com/rocky/$releasever/BaseOS/$basearch/os/"
+          gpgcheck: 1
+          gpgkey: "http://mirror.internal.example.com/rocky/RPM-GPG-KEY-Rocky-$releasever"
+          enabled: 1
+        - name: "rocky_appstream"
+          description: "Rocky Linux $releasever - AppStream"
+          baseurl: "http://mirror.internal.example.com/rocky/$releasever/AppStream/$basearch/os/"
+          gpgcheck: 1
+          gpgkey: "http://mirror.internal.example.com/rocky/RPM-GPG-KEY-Rocky-$releasever"
+          enabled: 1
+  roles:
+    - awesome_software
 ```
 
-### Пример для RHEL-системы (Rocky Linux 9)
+## Custom repositories (`custom_awesome_repo_list`)
+
+Each entry is a dict in one of four formats:
+
+**Debian legacy (writes a `.list` file):**
+
 ```yaml
- ---
- - name: Setup RHEL-based workstation
-   hosts: rockylinux
-   become: yes
-   gather_facts: yes
-   vars: 
-    custom_awesome_repo_list:
-     - id: "epel"
-       name: "EPEL for RHEL 9"
-       baseurl: "https://download.fedoraproject.org/pub/epel/9/Everything/x86_64/"
-       enabled: 1
-       gpgcheck: 1
-       gpgkey: "https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-9"
+custom_awesome_repo_list:
+  - repo: "deb http://deb.debian.org/debian trixie main contrib non-free"
+    file: "debian_main"
+```
+
+**Debian deb822 (writes a `.sources` file):**
+
+```yaml
+custom_awesome_repo_list:
+  - name: "zabbix"
+    uris: "https://repo.zabbix.com/zabbix/7.0/debian/"
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: ["main"]
+    signed_by: "/etc/apt/keyrings/zabbix-repo.asc"
+```
+
+**RHEL (writes a `.repo` file):**
+
+```yaml
+custom_awesome_repo_list:
+  - name: "epel"
+    description: "Extra Packages for Enterprise Linux"
+    baseurl: "https://download.fedoraproject.org/pub/epel/$releasever/Everything/$basearch/"
+    gpgcheck: 1
+    gpgkey: "https://download.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-$releasever"
+    enabled: 1
+```
+
+**Repository shipped as a package (installed from URL):**
+
+```yaml
+custom_awesome_repo_list:
+  - url: "https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb"
+```
+
+## Example playbooks
+
+### Basic workstation setup
+
+```yaml
+- name: Setup workstation
+  hosts: all
+  become: true
+  roles:
+    - awesome_software
+```
+
+### Add default repositories and upgrade
+
+```yaml
+- name: Rebuild repos (deb822) and upgrade
+  hosts: all
+  become: true
+  vars:
+    awesome_add_default_repos: true
+    apt_upgrade: full
+    apt_autoremove: true
+  roles:
+    - awesome_software
+```
+
+### Install custom packages and remove unwanted ones
+
+```yaml
+- name: Custom packages
+  hosts: all
+  become: true
+  vars:
     custom_awesome_package_list_base:
-     - htop
-     - git
-     - vim-enhanced
-   roles: 
-    - ansible-awesome-software
+      - tmux
+      - zsh
+      - fzf
+    deleted_awesome_package_list:
+      - nano
+      - vim-tiny
+  roles:
+    - awesome_software
 ```
 
-### Только управление репозиториями
+## Detected facts
+
+The role sets the following facts about the target host:
+
 ```yaml
- ---
- - name: Configure repositories only
-   hosts: all
-   become: yes
-   gather_facts: yes
-   vars: 
-    awesome_remove_all_repos: true
-    custom_awesome_repo_list:
-     - repo: "deb http://archive.ubuntu.com/ubuntu noble main restricted universe multiverse"
-       file: "ubuntu_main"
-   roles:
-    - ansible-awesome-software
-   tags: awesome_repo
+distro_name: "LinuxMint"          # normalized distribution name
+distro_version: "22.2"            # full version
+distro_major_version: "22"        # major version
+distro_release: "zara"            # release codename
+distro_codename: "zara"           # alias
+distro_display: "Linux Mint 22.2 (Zara)"
+distro_family: "Debian"           # Debian or RedHat
+distro_base: "Ubuntu"             # base distribution (for derivatives)
+distro_normalized_version: "22.2"
+package_manager: "apt"            # apt or dnf
+repo_format: "deb822"             # deb822 or rpm
+
+system_virt_type: "kvm"
+system_virt_role: "guest"
+is_virtual_machine: true
+is_container: false
 ```
 
-### Только установка пакетов
-```yaml
- --- 
-  - name: Install packages only 
-    hosts: all 
-    become: yes 
-    gather_facts: yes 
-    vars: 
-      custom_awesome_package_list_desktop:
-       - firefox
-       - thunderbird 
-    roles:
-      - ansible-awesome-software 
-    tags: awesome_pkg_install
-```
+## License
 
-## Использование тегов
-| Тег | Описание |
-|---|---|
-| awesome_repo | Выполнить только задачи управления репозиториями |
-| awesome_pkg_install | Выполнить только установку пакетов |
-| repos | Алиас для awesome_repo |
-| packages | Алиас для awesome_pkg_install |
-
-Пример:
-```bash
-  ansible-playbook main.yml --tags awesome_pkg_install 
-  ansible-playbook main.yml --tags repos 
-```
-
-
-## Требования
-- Ansible >= 2.25 (для полной поддержки deb822)
-- Python >= 3.8 на целевой системе
-- Для Debian-систем: python3-apt (устанавливается автоматически)
-- Для RHEL-систем: модуль ansible.builtin.yum_repository (встроен в Ansible)
-
-## Лицензия
 MIT
 
-## Автор
-nightsnake
+## Author
 
-## Поддержка
-Для багов и предложений создавайте issue на GitHub
+nightsnake
