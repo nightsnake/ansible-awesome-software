@@ -191,7 +191,7 @@ change of `baseurl`:
 
 ## Custom repositories (`custom_awesome_repo_list`)
 
-Each entry is a dict in one of four formats:
+Each entry is a dict in one of five formats:
 
 **Debian legacy (writes a `.list` file):**
 
@@ -201,15 +201,35 @@ custom_awesome_repo_list:
     file: "debian_main"
 ```
 
-**Debian deb822 (writes a `.sources` file):**
+**Launchpad PPA by name (resolved to deb822 automatically):**
+
+The role queries the Launchpad API for the PPA's signing key, downloads the key
+to `/etc/apt/keyrings/` and writes a deb822 `.sources` file. This replaces the
+deprecated `apt-key`/`add-apt-repository` path, which is broken on modern
+systems.
 
 ```yaml
 custom_awesome_repo_list:
-  - name: "zabbix"
-    uris: "https://repo.zabbix.com/zabbix/7.0/debian/"
+  - repo: "ppa:ondrej/php"          # resolves to ppa.launchpadcontent.net/ondrej/php
+  - repo: "ppa:ondrej/php"          # optional overrides:
+    suites: "noble"                 #   target release codename
+    components: ["main"]            #   components
+    signed_by: "/etc/apt/keyrings/custom.gpg"  #   custom key (path or URL)
+```
+
+**Debian deb822 (writes a `.sources` file) — full description with a custom key:**
+
+Use this when you want full control over the repository, including an explicit
+signing key (a local path, a fingerprint, or a URL). This is the recommended
+way to add a PPA by its full description.
+
+```yaml
+custom_awesome_repo_list:
+  - name: "ondrej-php"
+    uris: "https://ppa.launchpadcontent.net/ondrej/php/ubuntu"
     suites: "{{ ansible_facts.distribution_release }}"
     components: ["main"]
-    signed_by: "/etc/apt/keyrings/zabbix-repo.asc"
+    signed_by: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xB8DC7E53946656EFBCE4C1DD71DAEAAB4AD4CAB6"
 ```
 
 **RHEL (writes a `.repo` file):**
@@ -297,6 +317,27 @@ system_virt_role: "guest"
 is_virtual_machine: true
 is_container: false
 ```
+
+## Testing (molecule)
+
+Three [molecule](https://ansible.readthedocs.io/projects/molecule/) scenarios are
+provided:
+
+```bash
+# deb822 default repos on Debian 12
+molecule test -s default
+
+# Launchpad PPA by name + full-description PPA with custom key on Ubuntu 24.04
+molecule test -s ppa
+
+# RPM repos + EPEL on Rocky Linux 9
+molecule test -s rpm
+```
+
+The scenarios use the Docker driver (systemd-in-container), so Docker must be
+installed and the current user in the `docker` group. The `ppa` scenario needs
+network access to `api.launchpad.net`, `ppa.launchpadcontent.net` and
+`keyserver.ubuntu.com`.
 
 ## License
 
