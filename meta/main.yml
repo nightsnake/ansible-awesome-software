@@ -1,12 +1,11 @@
 ---
-# meta/main.yml
 galaxy_info:
-  author: "nightsnake"
-  name: "ansible-awesome-software"
-  description: "Ansible role for installing repositories and software packages on Debian/Ubuntu/Linux Mint systems with deb822 support"
-  license: "MIT"
-  min_ansible_version: "2.25"
-  
+  role_name: awesome_software
+  namespace: nightsnake
+  author: nightsnake
+  description: Install repositories and software packages on Debian/Ubuntu/Linux Mint and RHEL/Rocky/AlmaLinux systems
+  license: MIT
+  min_ansible_version: "2.14"
   platforms:
     - name: Debian
       versions:
@@ -16,31 +15,23 @@ galaxy_info:
       versions:
         - jammy
         - noble
-        - wily
-    - name: LinuxMint
+        - resolute
+    - name: EL
       versions:
-        - virginia
-        - wilma
-        - zena
-  
+        - all
+    - name: Fedora
+      versions:
+        - all
   galaxy_tags:
     - system
     - packaging
     - apt
+    - dnf
     - repository
+    - deb822
     - debian
     - ubuntu
     - linuxmint
-    - software
-    - packages
-    - desktop
-    - development
-    - multimedia
-    - network
-    - deb822
-    - workstation
-    - automation
-    - configuration
-    - linux
+    - rhel
 
 dependencies: []
