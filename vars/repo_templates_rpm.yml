@@ -1,6 +1,10 @@
-# vars/repo_templates_rpm.yml
 ---
-# Шаблоны репозиториев для различных RHEL-подобных дистрибутивов
+# Default distribution repositories for the RHEL family.
+#
+# Same override point as vars/repo_templates.yml: redefine `repo_templates` in
+# your vars to point these at a local mirror. `$releasever` and `$basearch` are
+# native DNF/YUM variables and are resolved by the package manager, so they are
+# left untouched here.
 repo_templates:
   almalinux:
     - name: "almalinux_baseos"

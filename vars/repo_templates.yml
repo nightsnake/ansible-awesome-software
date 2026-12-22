@@ -1,52 +1,64 @@
 ---
-# vars/repo_templates.yml
-# Шаблоны для разных дистрибутивов и версий
-
-# Убираем вложенность - делаем переменную верхнего уровня
+# Default distribution repositories for the Debian family.
+#
+# This is the value of the `repo_templates` variable: redefine it (fully, or
+# just the `mirror`/`security_mirror` of a distro) in your inventory/playbook
+# to point the default repositories at a local mirror or to add/remove entries.
+#
+# Each distribution maps:
+#   versions        version -> release codename
+#   mirror          main package mirror (override for a local mirror)
+#   security_mirror security mirror (absent = no separate security repo)
+#   components      list of components
+#   backports       whether to add a <codename>-backports suite (Ubuntu)
+#
+# Linux Mint additionally maps its own version to the Ubuntu release it is
+# based on (mint `ubuntu_base`), so the role can also add the Ubuntu base and
+# security repositories Mint depends on.
 repo_templates:
-  Ubuntu:
-    "22.04":
-      - "deb http://archive.ubuntu.com/ubuntu jammy main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu jammy-updates main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu jammy-backports main restricted universe multiverse"
-      - "deb http://security.ubuntu.com/ubuntu jammy-security main restricted universe multiverse"
-    "24.04":
-      - "deb http://archive.ubuntu.com/ubuntu noble main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu noble-updates main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu noble-backports main restricted universe multiverse"
-      - "deb http://security.ubuntu.com/ubuntu noble-security main restricted universe multiverse"
-    "26.04":
-      - "deb http://archive.ubuntu.com/ubuntu wily main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu wily-updates main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu wily-backports main restricted universe multiverse"
-      - "deb http://security.ubuntu.com/ubuntu wily-security main restricted universe multiverse"
-
   Debian:
-    "12":
-      - "deb http://deb.debian.org/debian bookworm main contrib non-free non-free-firmware"
-      - "deb http://deb.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware"
-      - "deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free-firmware"
-    "13":
-      - "deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware"
-      - "deb http://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware"
-      - "deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware"
+    versions:
+      "12": "bookworm"
+      "13": "trixie"
+    mirror: "http://deb.debian.org/debian"
+    security_mirror: "http://deb.debian.org/debian-security"
+    backports: false
+    components:
+      - main
+      - contrib
+      - non-free
+      - non-free-firmware
+
+  Ubuntu:
+    versions:
+      "22.04": "jammy"
+      "24.04": "noble"
+      "26.04": "resolute"
+    mirror: "http://archive.ubuntu.com/ubuntu"
+    security_mirror: "http://security.ubuntu.com/ubuntu"
+    backports: true
+    components:
+      - main
+      - restricted
+      - universe
+      - multiverse
 
   LinuxMint:
-    "22":
-      - "deb http://packages.linuxmint.com wilma main upstream import backport"
-      - "deb http://archive.ubuntu.com/ubuntu noble main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu noble-updates main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu noble-backports main restricted universe multiverse"
-      - "deb http://security.ubuntu.com/ubuntu noble-security main restricted universe multiverse"
-    "22.3":
-      - "deb http://packages.linuxmint.com zena main upstream import backport"
-      - "deb http://archive.ubuntu.com/ubuntu noble main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu noble-updates main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu noble-backports main restricted universe multiverse"
-      - "deb http://security.ubuntu.com/ubuntu noble-security main restricted universe multiverse"
-    "21.3":
-      - "deb http://packages.linuxmint.com virginia main upstream import backport"
-      - "deb http://archive.ubuntu.com/ubuntu jammy main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu jammy-updates main restricted universe multiverse"
-      - "deb http://archive.ubuntu.com/ubuntu jammy-backports main restricted universe multiverse"
-      - "deb http://security.ubuntu.com/ubuntu jammy-security main restricted universe multiverse"
+    versions:
+      "21.3": "virginia"
+      "22": "wilma"
+      "22.1": "xia"
+      "22.2": "zara"
+      "22.3": "zena"
+    mirror: "http://packages.linuxmint.com"
+    components:
+      - main
+      - upstream
+      - import
+      - backport
+    ubuntu_base:
+      "21.3": "22.04"
+      "22": "24.04"
+      "22.1": "24.04"
+      "22.2": "24.04"
+      "22.3": "24.04"

@@ -1,13 +1,30 @@
-# templates/rpm_repo.j2
 [{{ repo_name }}]
 name={{ repo_description }}
-{% if repo_baseurl %}
+{% if repo_baseurl | default('') %}
 baseurl={{ repo_baseurl }}
 {% endif %}
-gpgcheck={{ repo_gpgcheck }}
-{% if repo_gpgkey %}
+{% if repo_mirrorlist | default('') %}
+mirrorlist={{ repo_mirrorlist }}
+{% endif %}
+{% if repo_metalnk is defined %}
+metalnk={{ repo_metalnk }}
+{% endif %}
+gpgcheck={{ repo_gpgcheck | default('1') }}
+{% if repo_gpgkey | default('') %}
 gpgkey={{ repo_gpgkey }}
 {% endif %}
-enabled={{ repo_enabled }}
+enabled={{ repo_enabled | default('1') }}
+{% if repo_priority | default('') %}
+priority={{ repo_priority }}
+{% endif %}
+{% if repo_module_hotfixes | default('0') | string == '1' %}
+module_hotfixes=1
+{% endif %}
 skip_if_unavailable={{ repo_skip_if_unavailable | default('1') }}
 sslverify={{ repo_sslverify | default('1') }}
+{% if repo_sslclientcert | default('') %}
+sslclientcert={{ repo_sslclientcert }}
+{% endif %}
+{% if repo_sslclientkey | default('') %}
+sslclientkey={{ repo_sslclientkey }}
+{% endif %}

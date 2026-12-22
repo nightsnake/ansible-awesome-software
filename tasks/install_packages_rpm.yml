@@ -1,6 +1,7 @@
-# tasks/install_packages_rpm.yml
 ---
-- name: "RPM: Combine default and custom package lists"
+# tasks/install_packages_rpm.yml (RedHat family)
+
+- name: Combine default and custom package lists
   ansible.builtin.set_fact:
     combined_package_list_base: "{{ default_awesome_package_list_rpm_base + (custom_awesome_package_list_base | default([])) }}"
     combined_package_list_system: "{{ default_awesome_package_list_rpm_system + (custom_awesome_package_list_system | default([])) }}"
@@ -8,57 +9,62 @@
     combined_package_list_multimedia: "{{ default_awesome_package_list_rpm_multimedia + (custom_awesome_package_list_multimedia | default([])) }}"
     combined_package_list_network: "{{ default_awesome_package_list_rpm_network + (custom_awesome_package_list_network | default([])) }}"
 
-- name: "RPM: Create combined list of all packages"
+- name: Create combined list of all packages
   ansible.builtin.set_fact:
-    all_packages_to_install: "{{ 
-      combined_package_list_base + 
-      combined_package_list_system + 
-      combined_package_list_desktop + 
-      combined_package_list_multimedia + 
-      combined_package_list_network }}"
+    all_packages_to_install: >-
+      {{ combined_package_list_base
+         + combined_package_list_system
+         + combined_package_list_desktop
+         + combined_package_list_multimedia
+         + combined_package_list_network }}
 
-- name: "RPM: Install all packages in one transaction"
-  when: all_packages_to_install | length > 0
+- name: Remove packages defined in deleted_awesome_package_list_rpm
+  ansible.builtin.dnf:
+    name: "{{ deleted_awesome_package_list_rpm }}"
+    state: absent
+    autoremove: true
+  when: deleted_awesome_package_list_rpm | length > 0
+
+- name: Install all packages in one transaction
   ansible.builtin.dnf:
     name: "{{ all_packages_to_install }}"
     state: present
     update_cache: true
     skip_broken: true
-  register: dnf_install_result
-  # Игнорируем ошибки для пакетов, которых нет в репозиториях
+  when: all_packages_to_install | length > 0
+  register: _dnf_install_result
   failed_when:
-    - dnf_install_result.failed
-    - "'No package' not in dnf_install_result.msg"
+    - _dnf_install_result.failed
+    - "'No package' not in _dnf_install_result.msg"
 
-- name: "RPM: Upgrade all packages"
+- name: Upgrade all packages
   when: apt_upgrade | default(false) | bool
   block:
-    - name: "Perform RPM package upgrade"
+    - name: Perform RPM package upgrade
       ansible.builtin.dnf:
         name: "*"
         state: latest
         update_cache: true
-  #меняем best на nobest в целях совместимости с более старыми версиями ansible (2.17+)      
         nobest: true
-      register: dnf_upgrade_result
+      register: _dnf_upgrade_result  # noqa: package-latest
 
-    - name: "Display upgrade results"
+    - name: Display upgrade results
       ansible.builtin.debug:
-        msg: "Packages upgraded: {{ dnf_upgrade_result.results | default([]) | map(attribute='name') | list }}"
+        msg: "Packages upgraded: {{ _dnf_upgrade_result.results | default([]) | map(attribute='name') | list }}"
       when: awesome_debug | bool
 
-- name: "RPM: Install qemu-guest-agent for RedHat family"
+- name: Install qemu-guest-agent on virtual machines
   when:
     - awesome_install_qemu_agent | bool
     - is_virtual_machine | default(false)
   block:
-    - name: "Install qemu-guest-agent via DNF"
+    - name: Install qemu-guest-agent
       ansible.builtin.dnf:
         name: qemu-guest-agent
         state: present
         update_cache: true
 
-    - name: "Enable and start qemu-guest-agent service"
+    - name: Enable and start qemu-guest-agent service
       ansible.builtin.systemd_service:
         name: qemu-guest-agent
         state: started

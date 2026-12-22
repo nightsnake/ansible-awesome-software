@@ -1,22 +1,17 @@
 ---
-# tasks/manage_repositories.yml
+# tasks/manage_repositories.yml (Debian family)
 
 - name: Install python3-apt
   ansible.builtin.package:
     name: python3-apt
     state: present
-  register: install_apt_result
-  failed_when: install_apt_result.failed
 
 - name: Install python3-debian for deb822 support
   ansible.builtin.package:
     name: python3-debian
     state: present
-  when: custom_awesome_repo_list | selectattr('name', 'defined') | list | length > 0
-  register: install_debian_result
-  failed_when: install_debian_result.failed
 
-- name: Remove all existing repositories if flag is set
+- name: Remove all existing repositories
   when: awesome_remove_all_repos | bool
   block:
     - name: Backup sources.list
@@ -27,163 +22,154 @@
         backup: true
         owner: root
         group: root
-        mode: '0644'
-      when: ansible_facts['os_family'] == "Debian"
-      register: backup_result
+        mode: "0644"
+      register: _backup_result
       failed_when:
-        - backup_result.failed
-        - "'No such file or directory' not in backup_result.msg | default('')"
-        - "'Source /etc/apt/sources.list not found' not in backup_result.msg | default('')"
+        - _backup_result.failed
+        - "'No such file or directory' not in _backup_result.msg | default('')"
+        - "'Source /etc/apt/sources.list not found' not in _backup_result.msg | default('')"
 
     - name: Find all repository files in sources.list.d
       ansible.builtin.find:
         paths: /etc/apt/sources.list.d/
         patterns: "*.list,*.sources"
         file_type: file
-      register: all_repo_files
-      failed_when: false
+      register: _all_repo_files
 
     - name: Remove all repository files
       ansible.builtin.file:
         path: "{{ item.path }}"
         state: absent
-      loop: "{{ all_repo_files.files }}"
-      when: all_repo_files.files | length > 0
-      register: remove_files_result
-      failed_when: remove_files_result.failed
+      loop: "{{ _all_repo_files.files }}"
 
     - name: Clear main sources.list
       ansible.builtin.copy:
         content: "# Managed by Ansible - original backup saved\n"
         dest: /etc/apt/sources.list
-        force: true
         owner: root
         group: root
-        mode: '0644'
-      when: ansible_facts['os_family'] == "Debian"
-      register: clear_result
-      failed_when: clear_result.failed
-
-- name: Debug - show default repos before addition
-  ansible.builtin.debug:
-    msg: "Default repositories to add: {{ _default_awesome_repo_list }}"
-  when:
-    - awesome_debug | bool
-    - _default_awesome_repo_list is defined
-  failed_when: false
-
-- name: Debug - show custom repos before addition
-  ansible.builtin.debug:
-    msg: "Custom repositories to add: {{ custom_awesome_repo_list }}"
-  when:
-    - awesome_debug | bool
-    - custom_awesome_repo_list is defined
-  failed_when: false
+        mode: "0644"
 
 # ============================================
-# Установка репозиториев по умолчанию
+# Default distribution repositories (deb822)
 # ============================================
 
-- name: "DEB: Add default distribution repositories"
+- name: Add default distribution repositories (deb822)
   when:
     - awesome_add_default_repos | bool
-    - _default_awesome_repo_list | length > 0
-
+    - distro_name in repo_templates
   block:
-    - name: Set default repo filename based on distribution
+    - name: Resolve distribution version key
       ansible.builtin.set_fact:
-        _default_repo_filename: "{{ ansible_facts['distribution'] | lower }}"
-      when: _default_awesome_repo_list | length > 0
+        _distro_key: "{{ distro_name }}"
+        _distro_version_key: >-
+          {{ distro_major_version
+             if distro_name == 'Debian'
+             else distro_version }}
 
-    - name: Debug default repo filename
-      ansible.builtin.debug:
-        msg: "Default repos will be written to: {{ _default_repo_filename }}.list"
-      when: awesome_debug | bool and _default_awesome_repo_list | length > 0
-      failed_when: false
+    - name: Resolve codename and components
+      ansible.builtin.set_fact:
+        _distro_codename: "{{ repo_templates[_distro_key].versions[_distro_version_key] }}"
+        _distro_components: "{{ repo_templates[_distro_key].components }}"
 
-    - name: Write default repositories to single .list file
-      ansible.builtin.apt_repository:
-        repo: "{{ item }}"
-        state: present
-        update_cache: false
-        filename: "{{ _default_repo_filename }}"
-        codename: "{{ ansible_facts['distribution_release'] if ansible_facts['distribution'] == 'LinuxMint' else omit }}"
-      loop: "{{ _default_awesome_repo_list }}"
-      when:
-        - _default_awesome_repo_list | length > 0
-      register: default_repo_result
-      failed_when:
-        - default_repo_result.failed
-        - "'already exists' not in default_repo_result.msg | default('')"
-        - "'already added' not in default_repo_result.msg | default('')"
-      notify: update apt cache for repos
+    - name: Build base repository suites
+      ansible.builtin.set_fact:
+        _base_suites: >-
+          {{ [_distro_codename, _distro_codename ~ '-updates']
+             + ([_distro_codename ~ '-backports']
+                if repo_templates[_distro_key].backports | default(false) else []) }}
 
-# ============================================
-# Обработка пользовательских репозиториев
-# ============================================
+    - name: Remove stale .list default repo file from previous role versions
+      ansible.builtin.file:
+        path: "/etc/apt/sources.list.d/{{ _distro_key | lower }}.list"
+        state: absent
 
-
-- name: Process custom repositories
-  when: custom_awesome_repo_list | length > 0
-  block:
-    # Обработка legacy репозиториев (формат .list)
-    # Репозиторий описывается словарём с полем 'repo'
-    # Имя файла берётся из поля 'file'
-    - name: Add legacy format repositories (.list files)
-      ansible.builtin.apt_repository:
-        repo: "{{ item.repo }}"
-        state: present
-        update_cache: false
-        filename: "{{ item.file }}"
-        codename: "{{ ansible_facts['distribution_release'] if ansible_facts['distribution'] == 'LinuxMint' else omit }}"
-      loop: "{{ custom_awesome_repo_list | selectattr('repo', 'defined') | list }}"
-      register: legacy_repo_result
-      failed_when:
-        - legacy_repo_result.failed
-        - "'already exists' not in legacy_repo_result.msg | default('')"
-        - "'already added' not in legacy_repo_result.msg | default('')"
-        - "'ppa' not in legacy_repo_result.msg | default('') or 'already exists' not in legacy_repo_result.msg | default('')"
-      notify: update apt cache for repos
-
-    # Обработка deb822 репозиториев (формат .sources)
-    # Репозиторий описывается словарём с полем 'name'
-    # Имя файла берётся из поля 'name'
-
-    - name: Add deb822 format repositories (.sources files)
+    - name: Add base repository
       ansible.builtin.deb822_repository:
-        name: "{{ item.name }}"
-        types: "{{ item.type | default('deb') }}"
-        uris: "{{ item.uris }}"
-        suites: "{{ item.suites }}"
-        components: "{{ item.components }}"
-        signed_by: "{{ item.signed_by | default(omit) }}"
-        architectures: "{{ item.architectures | default(omit) }}"
+        name: "{{ _distro_key | lower }}"
+        types: [deb]
+        uris: "{{ repo_templates[_distro_key].mirror }}"
+        suites: "{{ _base_suites }}"
+        components: "{{ _distro_components }}"
         state: present
-      loop: "{{ custom_awesome_repo_list | selectattr('name', 'defined') | list }}"
-      register: deb822_repo_result
-      failed_when:
-        - deb822_repo_result.failed
-        - "'already exists' not in deb822_repo_result.msg | default('')"
-        - "'already added' not in deb822_repo_result.msg | default('')"
-      notify: update apt cache for repos
+      notify: Update apt cache
 
-    # DEB-пакет по ссылке (url)
-    - name: Install repository DEB package from URL
-      ansible.builtin.apt:
-        deb: "{{ item.url }}"
+    - name: Add security repository
+      ansible.builtin.deb822_repository:
+        name: "{{ _distro_key | lower }}-security"
+        types: [deb]
+        uris: "{{ repo_templates[_distro_key].security_mirror }}"
+        suites: "{{ [_distro_codename ~ '-security'] }}"
+        components: "{{ _distro_components }}"
         state: present
-      loop: "{{ custom_awesome_repo_list | selectattr('url', 'defined') | list }}"
-      register: deburl_repo_result
-      failed_when:
-        - deburl_repo_result.failed
-        - "'already exists' not in deburl_repo_result.msg | default('')"
-        - "'already added' not in deburl_repo_result.msg | default('')"
-      notify: update apt cache for repos
+      when: repo_templates[_distro_key].security_mirror is defined
+      notify: Update apt cache
+
+    - name: Add Ubuntu base repositories for Linux Mint
+      when:
+        - _distro_key == 'LinuxMint'
+        - repo_templates.Ubuntu.versions[repo_templates[_distro_key].ubuntu_base[_distro_version_key]] is defined
+      block:
+        - name: Resolve Ubuntu codename for Linux Mint
+          ansible.builtin.set_fact:
+            _ubuntu_codename: "{{ repo_templates.Ubuntu.versions[repo_templates[_distro_key].ubuntu_base[_distro_version_key]] }}"
+
+        - name: Add Ubuntu base repository
+          ansible.builtin.deb822_repository:
+            name: "linuxmint-ubuntu"
+            types: [deb]
+            uris: "{{ repo_templates.Ubuntu.mirror }}"
+            suites: "{{ [_ubuntu_codename, _ubuntu_codename ~ '-updates', _ubuntu_codename ~ '-backports'] }}"
+            components: "{{ repo_templates.Ubuntu.components }}"
+            state: present
+          notify: Update apt cache
+
+        - name: Add Ubuntu security repository
+          ansible.builtin.deb822_repository:
+            name: "linuxmint-ubuntu-security"
+            types: [deb]
+            uris: "{{ repo_templates.Ubuntu.security_mirror }}"
+            suites: "{{ [_ubuntu_codename ~ '-security'] }}"
+            components: "{{ repo_templates.Ubuntu.components }}"
+            state: present
+          notify: Update apt cache
+
+# ============================================
+# Custom repositories
+# ============================================
+
+- name: Add legacy format repositories (.list files)
+  ansible.builtin.apt_repository:
+    repo: "{{ item.repo }}"
+    state: present
+    update_cache: false
+    filename: "{{ item.file }}"
+    codename: "{{ ansible_facts.distribution_release if ansible_facts.distribution == 'LinuxMint' else omit }}"
+  loop: "{{ custom_awesome_repo_list | selectattr('repo', 'defined') | list }}"
+  notify: Update apt cache
+
+- name: Add deb822 format repositories (.sources files)
+  ansible.builtin.deb822_repository:
+    name: "{{ item.name }}"
+    types: "{{ item.type | default('deb') }}"
+    uris: "{{ item.uris }}"
+    suites: "{{ item.suites }}"
+    components: "{{ item.components }}"
+    signed_by: "{{ item.signed_by | default(omit) }}"
+    architectures: "{{ item.architectures | default(omit) }}"
+    state: present
+  loop: "{{ custom_awesome_repo_list | selectattr('name', 'defined') | list }}"
+  notify: Update apt cache
+
+- name: Install repository DEB package from URL
+  ansible.builtin.apt:
+    deb: "{{ item.url }}"
+    state: present
+  loop: "{{ custom_awesome_repo_list | selectattr('url', 'defined') | list }}"
+  notify: Update apt cache
 
 - name: Update apt cache after repository changes
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: 0
-  register: update_cache_result
-  failed_when: update_cache_result.failed
   changed_when: false

@@ -8,96 +8,39 @@
 - name: Detect system type (VM/container/bare metal)
   ansible.builtin.include_tasks: detect_system_type.yml
 
-- name: "Include repository management tasks for Debian family"
-  when: ansible_facts['os_family'] == "Debian"
-  block:
-    - name: "DEB: Load repository templates"
-      ansible.builtin.include_vars:
-        file: repo_templates.yml
-      when: repo_templates is not defined
+- name: Load repository templates (Debian family)
+  ansible.builtin.include_vars:
+    file: repo_templates.yml
+  when:
+    - ansible_facts.os_family == 'Debian'
+    - repo_templates is not defined
 
-    - name: Set default repos for Debian
-      ansible.builtin.set_fact:
-        _default_awesome_repo_list: "{{ repo_templates.Debian[ansible_facts['distribution_major_version']] }}"
-      when:
-        - ansible_facts['distribution'] == 'Debian'
-        - ansible_facts['distribution_major_version'] in repo_templates.Debian
+- name: Load repository templates (RedHat family)
+  ansible.builtin.include_vars:
+    file: repo_templates_rpm.yml
+  when:
+    - ansible_facts.os_family == 'RedHat'
+    - repo_templates is not defined
 
-    - name: Set default repos for Ubuntu
-      ansible.builtin.set_fact:
-        _default_awesome_repo_list: "{{ repo_templates.Ubuntu[ansible_facts['distribution_version']] }}"
-      when:
-        - ansible_facts['distribution'] == 'Ubuntu'
-        - ansible_facts['distribution_version'] in repo_templates.Ubuntu
-
-    - name: Set default repos for Linux Mint
-      ansible.builtin.set_fact:
-        _default_awesome_repo_list: "{{ repo_templates.LinuxMint[ansible_facts['distribution_version']] }}"
-      when:
-        - ansible_facts['distribution'] == 'LinuxMint'
-        - ansible_facts['distribution_version'] in repo_templates.LinuxMint
-
-- name: "Include repository management tasks for RedHat family"
-  when: ansible_facts['os_family'] == "RedHat"
-  block:
-    - name: "RPM: Load repository templates"
-      ansible.builtin.include_vars:
-        file: repo_templates_rpm.yml
-      when: repo_templates is not defined
-
-    - name: Set default repos for AlmaLinux
-      ansible.builtin.set_fact:
-        _default_awesome_repo_list: "{{ repo_templates.almalinux }}"
-      when:
-        - ansible_facts['distribution'] == 'AlmaLinux'
-    - name: Set default repos for Rocky
-      ansible.builtin.set_fact:
-        _default_awesome_repo_list: "{{ repo_templates.rocky }}"
-      when:
-        - ansible_facts['distribution'] == 'Rocky'
-    - name: Set default repos for CentOS
-      ansible.builtin.set_fact:
-        _default_awesome_repo_list: "{{ repo_templates.centos }}"
-      when:
-        - ansible_facts['distribution'] == 'CentOS'
-    - name: Set default repos for RHEL
-      ansible.builtin.set_fact:
-        _default_awesome_repo_list: "{{ repo_templates.rhel }}"
-      when:
-        - ansible_facts['distribution'] == 'RedHat'
-
-- name: Ensure _default_awesome_repo_list is defined
-  ansible.builtin.set_fact:
-    _default_awesome_repo_list: []
-  when: _default_awesome_repo_list is not defined
-
-- name: Debug - show default repo list (only if debug enabled)
+- name: Debug - show repository templates
   ansible.builtin.debug:
     msg:
-      - "Distribution: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
-      - "Default repos count: {{ _default_awesome_repo_list | length }}"
-      - "Default repos: {{ _default_awesome_repo_list }}"
+      - "Distribution: {{ distro_name }} {{ distro_version }}"
+      - "Repository templates: {{ repo_templates }}"
   when: awesome_debug | bool
 
-- name: Debug - show custom repos (only if debug enabled)
-  ansible.builtin.debug:
-    msg:
-      - "Custom repos count: {{ custom_awesome_repo_list | default([]) | length }}"
-      - "Custom repos: {{ custom_awesome_repo_list | default([]) }}"
-  when: awesome_debug | bool
-
-- name: "Include repository management tasks for Debian family"
-  when: ansible_facts['os_family'] == "Debian"
+- name: Manage repositories (Debian family)
   ansible.builtin.include_tasks: manage_repositories.yml
+  when: ansible_facts.os_family == 'Debian'
 
-- name: "Include repository management tasks for RedHat family"
-  when: ansible_facts['os_family'] == "RedHat"
+- name: Manage repositories (RedHat family)
   ansible.builtin.include_tasks: manage_repositories_rpm.yml
+  when: ansible_facts.os_family == 'RedHat'
 
-- name: "Include package installation tasks for Debian family"
-  when: ansible_facts['os_family'] == "Debian"
+- name: Install packages (Debian family)
   ansible.builtin.include_tasks: install_packages.yml
+  when: ansible_facts.os_family == 'Debian'
 
-- name: "Include package installation tasks for RedHat family"
-  when: ansible_facts['os_family'] == "RedHat"
+- name: Install packages (RedHat family)
   ansible.builtin.include_tasks: install_packages_rpm.yml
+  when: ansible_facts.os_family == 'RedHat'

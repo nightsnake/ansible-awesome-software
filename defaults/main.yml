@@ -1,55 +1,50 @@
 ---
-# ============================================
-# Флаги управления репозиториями
-# ============================================
+# =============================================================================
+# Repository management
+# =============================================================================
 
-# Удалять ли все существующие репозитории перед добавлением новых.
-# Для RPM это эквивалент очистки /etc/yum.repos.d/ и /etc/zypp/repos.d/
+# Remove all existing repositories before adding new ones.
+# For RPM this is equivalent to clearing /etc/yum.repos.d/.
 awesome_remove_all_repos: false
 
-# Добавлять ли стандартные (дистрибутивные) репозитории.
-# Для Debian/Ubuntu это main/universe/etc. Для AlmaLinux/RHEL - это baseos, appstream, extras.
+# Add the standard distribution repositories (main/updates/security for Debian
+# family; BaseOS/AppStream/Extras for RHEL family).
 awesome_add_default_repos: false
 
-# Добавлять ли EPEL-репозиторий (только для RHEL-подобных систем).
+# Add the EPEL repository (RHEL family only).
 awesome_add_epel: true
 
-# Конвертировать существующие репозитории в формат deb822
-awesome_convert_to_deb822: false
+# =============================================================================
+# System upgrade
+# =============================================================================
 
-
-# ============================================
-# Обновление системы
-# ============================================
-
-# Обновить все пакеты (apt_upgrade)
-# Возможные значения: true, false, 'dist', 'full', 'safe'
-# true/'yes' — upgrade все пакеты
-# 'dist' — apt-get dist-upgrade
-# 'full' — apt-get full-upgrade (замена dist-upgrade в новых версиях)
-# 'safe' — безопасное обновление (только существующие пакеты)
+# Upgrade all packages. Possible values: false, true, 'dist', 'full', 'safe'.
+#   true  - upgrade all packages (full-upgrade on apt)
+#   'dist' - apt-get dist-upgrade
+#   'full' - apt-get full-upgrade
+#   'safe' - safe upgrade (existing packages only)
 apt_upgrade: false
 
-# Автоматически удалять ненужные зависимости после обновления
+# Automatically remove unneeded dependencies after the upgrade.
 apt_autoremove: false
 
-# Время кэширования apt в секундах
+# apt cache validity time, in seconds.
 apt_cache_valid_time: 3600
 
-# Установка QEMU guest agent для виртуальных машин
+# Install qemu-guest-agent on virtual machines.
 awesome_install_qemu_agent: true
 
-# ============================================
-# Списки пакетов для установки
-# ============================================
+# =============================================================================
+# Package lists (install)
+# =============================================================================
 
-# Базовые системные пакеты
+# Base system packages (Debian family).
 default_awesome_package_list_base: []
 
-# Пакеты для рабочего стола (Mate/Ubuntu/Debian)
+# Desktop packages (Debian family).
 default_awesome_package_list_desktop: []
 
-# Системные утилиты
+# System utilities (Debian family).
 default_awesome_package_list_system:
   - python3
   - nano
@@ -59,9 +54,10 @@ default_awesome_package_list_system:
   - apt-transport-https
   - htop
 
-# Мультимедиа пакеты
+# Multimedia packages (Debian family).
 default_awesome_package_list_multimedia: []
-# Сетевые утилиты и клиенты
+
+# Network utilities (Debian family).
 default_awesome_package_list_network:
   - net-tools
   - ca-certificates
@@ -75,7 +71,7 @@ default_awesome_package_list_network:
   - telnet
   - dnsutils
 
-# Базовые пакеты для RHEL-подобных систем
+# Base packages (RHEL family).
 default_awesome_package_list_rpm_base:
   - curl
   - ca-certificates
@@ -105,7 +101,7 @@ default_awesome_package_list_rpm_base:
   - bat
   - btop
 
-# Системные пакеты для RHEL-подобных систем
+# System packages (RHEL family).
 default_awesome_package_list_rpm_system:
   - autoconf
   - libtool
@@ -123,13 +119,13 @@ default_awesome_package_list_rpm_system:
   - glibc-common
   - most
 
-# Десктопные пакеты для RHEL-подобных систем
+# Desktop packages (RHEL family).
 default_awesome_package_list_rpm_desktop: []
 
-# Мультимедиа пакеты для RHEL-подобных систем
+# Multimedia packages (RHEL family).
 default_awesome_package_list_rpm_multimedia: []
 
-# Сетевые пакеты для RHEL-подобных систем
+# Network packages (RHEL family).
 default_awesome_package_list_rpm_network:
   - iftop
   - iotop
@@ -147,69 +143,63 @@ default_awesome_package_list_rpm_network:
   - telnet
   - vnstat
 
-# ============================================
-# Пользовательские списки (переопределяются в vars)
-# ============================================
+# =============================================================================
+# Package lists (remove)
+# =============================================================================
+
+# Packages to REMOVE (Debian family). Add anything you want uninstalled here.
+deleted_awesome_package_list: []
+
+# Packages to REMOVE (RHEL family).
+deleted_awesome_package_list_rpm: []
+
+# =============================================================================
+# Custom package lists (overridden in your vars)
+# =============================================================================
+
 custom_awesome_package_list_base: []
 custom_awesome_package_list_desktop: []
 custom_awesome_package_list_system: []
 custom_awesome_package_list_multimedia: []
 custom_awesome_package_list_network: []
 
-# ============================================
-# Репозитории (примеры описания)
-# ============================================
+# =============================================================================
+# Custom repositories
+# =============================================================================
+# Default distribution repositories are defined in vars/repo_templates.yml
+# (Debian family) and vars/repo_templates_rpm.yml (RHEL family). Override the
+# `repo_templates` variable to point the default repos at a local mirror, or to
+# add/remove entries.
 #
-# Список кастомных репозиториев пользователя
-# Репозитории ОБЯЗАТЕЛЬНО задаются через словарь.
+# custom_awesome_repo_list holds *additional* user repositories. Three formats:
 #
-# Два формата:
+# 1. Debian legacy (writes a .list file):
+#      - repo: "deb http://example.org/debian trixie main"
+#        file: "example"
 #
-# 1. LEGACY ФОРМАТ (создаётся файл .list)
-#    Используется для обычных deb-строк и PPA.
-#    Поля:
-#      - repo: строка с описанием репозитория (deb-строка или ppa:имя)
-#      - file: имя файла (без расширения, будет создан file.list)
-#
-#    Примеры:
-#      - repo: "deb http://archive.ubuntu.com/ubuntu noble main restricted"
-#        file: "ubuntu_main"
-#
-#      - repo: "ppa:nginx/stable"
-#        file: "nginx"
-#
-#      - repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu noble stable"
-#        file: "docker"
-#
-# 2. DEB822 ФОРМАТ (создаётся файл .sources)
-#    Используется для полного контроля над репозиторием в формате deb822.
-#    Поля:
-#      - name: имя файла (без расширения, будет создан name.sources)
-#      - type: тип репозитория (обычно 'deb')
-#      - uris: URI репозитория
-#      - suites: кодовое имя релиза (например, 'noble', 'trixie')
-#      - components: список компонентов (например, ['main', 'universe'])
-#      - signed_by: путь к ключу GPG (опционально)
-#      - architectures: список архитектур (опционально)
-#
-#    Пример:
+# 2. Debian deb822 (writes a .sources file):
 #      - name: "zabbix"
-#        type: "deb"
 #        uris: "https://repo.zabbix.com/zabbix/7.0/debian/"
 #        suites: "trixie"
 #        components: ["main"]
-#        architectures: ["amd64"]
-#        signed_by: "/etc/apt/keyrings/zabbix-repo.asc"
 #
-
-awesome_repo_list: "{{ _default_awesome_repo_list }}"
-
-# Список кастомных репозиториев пользователя
+# 3. RHEL (writes a .repo file):
+#      - name: "example"
+#        baseurl: "https://example.org/repo/$releasever/$basearch/"
+#        gpgkey: "https://example.org/RPM-GPG-KEY"
+#
+# 4. Repository shipped as a .deb/.rpm package (installed from URL):
+#      - url: "https://example.org/repo-config.deb"
 custom_awesome_repo_list: []
 
-# ============================================
-# Отладка
-# ============================================
+# Packages to install with per-package options (Debian family):
+#   - name: "pkg"
+#     state: present
+#     install_recommends: false
+awesome_packages_with_options: []
 
-# Включить подробный вывод отладки (true/false)
+# =============================================================================
+# Debug
+# =============================================================================
+
 awesome_debug: false

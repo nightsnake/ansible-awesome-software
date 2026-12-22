@@ -1,40 +1,43 @@
-# tasks/rpm_custom_repo.yml
 ---
-- name: "RPM Custom Repo: Install from RPM package URL"
-  when: repo_item.url is defined
+# tasks/rpm_custom_repo.yml
+
+- name: Install repository from RPM package URL
   ansible.builtin.dnf:
     name: "{{ repo_item.url }}"
     state: present
     disable_gpg_check: "{{ repo_item.disable_gpg_check | default(false) }}"
+  when: repo_item.url is defined
 
-- name: "RPM Custom Repo: Add repository from definition"
+- name: Add repository from definition
   when:
     - repo_item.name is defined
-    - (repo_item.baseurl is defined) or (repo_item.mirrorlist is defined)
-  block:
-    - name: "Create .repo file for {{ repo_item.name }}"
-      ansible.builtin.template:
-        src: rpm_repo.j2
-        dest: "/etc/yum.repos.d/{{ repo_item.name }}.repo"
-        mode: '0644'
-      vars:
-        repo_name: "{{ repo_item.name }}"
-        repo_description: "{{ repo_item.description | default(repo_item.name ~ ' repository') }}"
-        repo_baseurl: "{{ repo_item.baseurl | default('') }}"
-        repo_mirrorlist: "{{ repo_item.mirrorlist | default('') }}"
-        repo_gpgcheck: "{{ repo_item.gpgcheck | default('1') }}"
-        repo_gpgkey: "{{ repo_item.gpgkey | default('') }}"
-        repo_enabled: "{{ repo_item.enabled | default('1') }}"
-        repo_priority: "{{ repo_item.priority | default('') }}"
-        repo_module_hotfixes: "{{ repo_item.module_hotfixes | default('0') }}"
-        repo_skip_if_unavailable: "{{ repo_item.skip_if_unavailable | default('1') }}"
-        repo_sslverify: "{{ repo_item.sslverify | default('1') }}"
-        repo_sslclientcert: "{{ repo_item.sslclientcert | default('') }}"
-        repo_sslclientkey: "{{ repo_item.sslclientkey | default('') }}"
+    - repo_item.baseurl is defined or repo_item.mirrorlist is defined
+  ansible.builtin.template:
+    src: rpm_repo.j2
+    dest: "/etc/yum.repos.d/{{ repo_item.name }}.repo"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    repo_name: "{{ repo_item.name }}"
+    repo_description: "{{ repo_item.description | default(repo_item.name ~ ' repository') }}"
+    repo_baseurl: "{{ repo_item.baseurl | default('') }}"
+    repo_mirrorlist: "{{ repo_item.mirrorlist | default('') }}"
+    repo_gpgcheck: "{{ repo_item.gpgcheck | default('1') }}"
+    repo_gpgkey: "{{ repo_item.gpgkey | default('') }}"
+    repo_enabled: "{{ repo_item.enabled | default('1') }}"
+    repo_priority: "{{ repo_item.priority | default('') }}"
+    repo_module_hotfixes: "{{ repo_item.module_hotfixes | default('0') }}"
+    repo_skip_if_unavailable: "{{ repo_item.skip_if_unavailable | default('1') }}"
+    repo_sslverify: "{{ repo_item.sslverify | default('1') }}"
+    repo_sslclientcert: "{{ repo_item.sslclientcert | default('') }}"
+    repo_sslclientkey: "{{ repo_item.sslclientkey | default('') }}"
 
-- name: "RPM Custom Repo: Skip invalid repository definition"
-  when:
-    - repo_item.name is defined
-    - (repo_item.baseurl is not defined) and (repo_item.mirrorlist is not defined)
+- name: Skip invalid repository definition
   ansible.builtin.debug:
     msg: "Skipping custom repo {{ repo_item.name }} - no baseurl or mirrorlist provided"
+  when:
+    - repo_item.name is defined
+    - repo_item.baseurl is not defined
+    - repo_item.mirrorlist is not defined
+    - repo_item.url is not defined

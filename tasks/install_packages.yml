@@ -1,4 +1,6 @@
 ---
+# tasks/install_packages.yml (Debian family)
+
 - name: Merge default and custom package lists
   ansible.builtin.set_fact:
     _final_package_list_base: "{{ default_awesome_package_list_base + custom_awesome_package_list_base }}"
@@ -7,7 +9,14 @@
     _final_package_list_multimedia: "{{ default_awesome_package_list_multimedia + custom_awesome_package_list_multimedia }}"
     _final_package_list_network: "{{ default_awesome_package_list_network + custom_awesome_package_list_network }}"
 
-- name: Update all packages if apt_upgrade is set
+- name: Remove packages defined in deleted_awesome_package_list
+  ansible.builtin.apt:
+    name: "{{ deleted_awesome_package_list }}"
+    state: absent
+    autoremove: "{{ apt_autoremove | bool }}"
+  when: deleted_awesome_package_list | length > 0
+
+- name: Upgrade all packages
   when: apt_upgrade | bool or apt_upgrade in ['dist', 'full', 'safe', 'true', 'yes']
   block:
     - name: Perform apt upgrade
@@ -16,13 +25,13 @@
         update_cache: true
         cache_valid_time: "{{ apt_cache_valid_time }}"
         autoremove: "{{ apt_autoremove | bool }}"
-      register: upgrade_result
+      register: _upgrade_result
 
     - name: Display upgrade results
       ansible.builtin.debug:
-        msg: "System upgraded. Packages changed: {{ upgrade_result.changed }}"
+        msg: "System upgraded. Packages changed: {{ _upgrade_result.changed }}"
 
-- name: Install base packages (single apt call)
+- name: Install base packages
   ansible.builtin.apt:
     name: "{{ _final_package_list_base }}"
     state: present
@@ -30,7 +39,7 @@
     cache_valid_time: "{{ apt_cache_valid_time }}"
   when: _final_package_list_base | length > 0
 
-- name: Install system packages (single apt call)
+- name: Install system packages
   ansible.builtin.apt:
     name: "{{ _final_package_list_system }}"
     state: present
@@ -38,7 +47,7 @@
     cache_valid_time: "{{ apt_cache_valid_time }}"
   when: _final_package_list_system | length > 0
 
-- name: Install desktop packages (single apt call)
+- name: Install desktop packages
   ansible.builtin.apt:
     name: "{{ _final_package_list_desktop }}"
     state: present
@@ -46,7 +55,7 @@
     cache_valid_time: "{{ apt_cache_valid_time }}"
   when: _final_package_list_desktop | length > 0
 
-- name: Install multimedia packages (single apt call)
+- name: Install multimedia packages
   ansible.builtin.apt:
     name: "{{ _final_package_list_multimedia }}"
     state: present
@@ -54,7 +63,7 @@
     cache_valid_time: "{{ apt_cache_valid_time }}"
   when: _final_package_list_multimedia | length > 0
 
-- name: Install network packages (single apt call)
+- name: Install network packages
   ansible.builtin.apt:
     name: "{{ _final_package_list_network }}"
     state: present
@@ -62,33 +71,28 @@
     cache_valid_time: "{{ apt_cache_valid_time }}"
   when: _final_package_list_network | length > 0
 
-- name: "Install QEMU guest agent for virtual machines (Debian)"
+- name: Install qemu-guest-agent on virtual machines
   when:
     - awesome_install_qemu_agent | default(true)
     - is_virtual_machine | default(false)
-    - ansible_facts['os_family'] == "Debian"
   block:
-    - name: Install QEMU guest agent for virtual machines
+    - name: Install qemu-guest-agent
       ansible.builtin.apt:
         name: qemu-guest-agent
         state: present
-      become: true
       tags: awesome_pkg_install
 
-    - name: Enable and start QEMU guest agent service
+    - name: Enable and start qemu-guest-agent service
       ansible.builtin.systemd_service:
         name: qemu-guest-agent
         state: started
         enabled: true
-      become: true
       tags: awesome_pkg_install
 
-# Дополнительный вызов для установки специфичных пакетов с опциями
 - name: Install packages with specific options
   ansible.builtin.apt:
     name: "{{ item.name }}"
     state: "{{ item.state | default('present') }}"
     update_cache: "{{ item.update_cache | default(false) }}"
     install_recommends: "{{ item.install_recommends | default(true) }}"
-  loop: "{{ awesome_packages_with_options | default([]) }}"
-  when: awesome_packages_with_options is defined
+  loop: "{{ awesome_packages_with_options }}"
