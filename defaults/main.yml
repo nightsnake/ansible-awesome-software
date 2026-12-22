@@ -171,24 +171,30 @@ custom_awesome_package_list_network: []
 # `repo_templates` variable to point the default repos at a local mirror, or to
 # add/remove entries.
 #
-# custom_awesome_repo_list holds *additional* user repositories. Three formats:
+# custom_awesome_repo_list holds *additional* user repositories. Formats:
 #
 # 1. Debian legacy (writes a .list file):
 #      - repo: "deb http://example.org/debian trixie main"
 #        file: "example"
 #
-# 2. Debian deb822 (writes a .sources file):
+# 2. Launchpad PPA by name (resolved to deb822 automatically; the signing key
+#    is fetched from Launchpad):
+#      - repo: "ppa:ondrej/php"
+#
+# 3. Debian deb822 (writes a .sources file); use this for a full repository
+#    description with an explicit (custom) signing key:
 #      - name: "zabbix"
 #        uris: "https://repo.zabbix.com/zabbix/7.0/debian/"
 #        suites: "trixie"
 #        components: ["main"]
+#        signed_by: "https://example.org/gpg-key"   # URL, path or fingerprint
 #
-# 3. RHEL (writes a .repo file):
+# 4. RHEL (writes a .repo file):
 #      - name: "example"
 #        baseurl: "https://example.org/repo/$releasever/$basearch/"
 #        gpgkey: "https://example.org/RPM-GPG-KEY"
 #
-# 4. Repository shipped as a .deb/.rpm package (installed from URL):
+# 5. Repository shipped as a .deb/.rpm package (installed from URL):
 #      - url: "https://example.org/repo-config.deb"
 custom_awesome_repo_list: []
 

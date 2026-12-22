@@ -143,10 +143,17 @@
     repo: "{{ item.repo }}"
     state: present
     update_cache: false
-    filename: "{{ item.file }}"
-    codename: "{{ ansible_facts.distribution_release if ansible_facts.distribution == 'LinuxMint' else omit }}"
-  loop: "{{ custom_awesome_repo_list | selectattr('repo', 'defined') | list }}"
+    filename: "{{ item.file | default(omit) }}"
+    codename: "{{ distro_codename if distro_name != 'Ubuntu' else omit }}"
+  loop: "{{ custom_awesome_repo_list | selectattr('repo', 'defined') | rejectattr('repo', 'match', '^ppa:') | list }}"
   notify: Update apt cache
+
+- name: Process PPA repositories (ppa:owner/name)
+  ansible.builtin.include_tasks: ppa_repository.yml
+  loop: "{{ custom_awesome_repo_list | selectattr('repo', 'defined') | selectattr('repo', 'match', '^ppa:') | list }}"
+  loop_control:
+    loop_var: ppa_item
+  when: custom_awesome_repo_list | selectattr('repo', 'defined') | selectattr('repo', 'match', '^ppa:') | list | length > 0
 
 - name: Add deb822 format repositories (.sources files)
   ansible.builtin.deb822_repository:

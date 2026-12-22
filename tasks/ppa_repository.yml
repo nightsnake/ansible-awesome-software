@@ -1,0 +1,62 @@
+---
+# tasks/ppa_repository.yml
+# Resolve and add a Launchpad PPA given as "ppa:owner/name" (or "ppa:owner").
+# The legacy `apt_repository` PPA path relies on the deprecated `apt-key` +
+# `dirmngr`, which fails on modern systems, so the PPA is resolved to its
+# deb822 form (URIs + a locally downloaded signing key) and added with
+# `deb822_repository`.
+#
+# loop_var: ppa_item  (an entry with `repo: "ppa:..."`)
+
+- name: Parse PPA owner and archive name
+  ansible.builtin.set_fact:
+    _ppa_owner: "{{ ppa_item.repo[4:] | split('/') | first }}"
+    _ppa_name: "{{ ppa_item.repo[4:] | split('/') | last if '/' in ppa_item.repo[4:] else 'ppa' }}"
+
+- name: Resolve PPA signing key from Launchpad
+  ansible.builtin.uri:
+    url: "https://api.launchpad.net/1.0/~{{ _ppa_owner }}/+archive/ubuntu/{{ _ppa_name }}"
+    return_content: true
+    timeout: 30
+  register: _ppa_lp
+
+- name: Extract PPA signing key fingerprint
+  ansible.builtin.set_fact:
+    _ppa_fingerprint: "{{ (_ppa_lp.content | from_json).signing_key_fingerprint }}"
+
+- name: Verify PPA has a signing key
+  ansible.builtin.assert:
+    that:
+      - _ppa_fingerprint is defined
+      - _ppa_fingerprint | length > 0
+    fail_msg: "Launchpad returned no signing key fingerprint for ppa:{{ _ppa_owner }}/{{ _ppa_name }}"
+
+- name: Determine signing key source and path
+  ansible.builtin.set_fact:
+    _ppa_key_source: "{{ ppa_item.signed_by | default('https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x' ~ _ppa_fingerprint) }}"
+    _ppa_key_path: "/etc/apt/keyrings/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+
+- name: Ensure apt keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  when: _ppa_key_source is match('^https?://')
+
+- name: Download PPA signing key
+  ansible.builtin.get_url:
+    url: "{{ _ppa_key_source }}"
+    dest: "{{ _ppa_key_path }}"
+    mode: "0644"
+  when: _ppa_key_source is match('^https?://')
+
+- name: Add PPA as deb822 repository
+  ansible.builtin.deb822_repository:
+    name: "{{ _ppa_owner }}-{{ _ppa_name }}"
+    types: [deb]
+    uris: "https://ppa.launchpadcontent.net/{{ _ppa_owner }}/{{ _ppa_name }}/ubuntu"
+    suites: "{{ ppa_item.suites | default(distro_codename) }}"
+    components: "{{ ppa_item.components | default(['main']) }}"
+    signed_by: "{{ _ppa_key_path if _ppa_key_source is match('^https?://') else _ppa_key_source }}"
+    state: present
+  notify: Update apt cache
